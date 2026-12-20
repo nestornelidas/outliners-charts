@@ -248,7 +248,7 @@ if goFlat
     },
     {
         key: 'tunel-domenec',
-        version: 2,
+        version: 3,
         name: 'Túnel Domènec',
         description: 'Genial Line, zona de corrección EMA8/Wilder8 y tres cintas EMA 123/188, 416/618 y 882/1223. Rescatado del proyecto anterior.',
         category: 'Domènec',
@@ -510,7 +510,7 @@ plot(ALMA, title="ALMA Oscillator")
     },
     {
         key: 'control-total',
-        version: 2,
+        version: 3,
         name: 'Control Total',
         description: 'Colorea las velas con la leyenda del autor: azul marino secuencia alcista, fucsia secuencia bajista, verde/rojo fuerza alcista, marrón/verde claro fuerza bajista y amarillo/azul claro/naranja pérdida de fuerza. Motor Williams %R + ADX/DMI.',
         category: 'Domènec',
@@ -529,6 +529,12 @@ plot(ALMA, title="ALMA Oscillator")
 // El azul marino puro #000080 no se ve sobre fondo negro; se usa #2563EB,
 // un azul marino visible. Motor: Williams %R (momentum) + ADX/DMI
 // (secuencia = dirección dominante DMI; fuerza = ADX + momentum).
+// PROCEDENCIA: la leyenda de colores es la del autor y el motor Williams %R
+// + ADX consta en la nota «sobre los indicadores.txt» del repo antiguo.
+// El código original (Control-Total-Doc-v.6.itf) es un binario cifrado de
+// ProRealTime de 788 bytes sin código legible: los umbrales concretos NO se
+// pueden extraer ni portar; los de abajo son reconstrucción nuestra, no del
+// autor. No recalibrar sin su código o su visto bueno.
 indicator("Control Total", shorttitle="Control Total", overlay=true)
 lenR = input.int(14, "Periodo Williams %R", minval=1, group="Control Total")
 lenAdx = input.int(14, "Periodo ADX", minval=1, group="Control Total")
