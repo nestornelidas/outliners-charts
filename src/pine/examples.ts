@@ -510,7 +510,7 @@ plot(ALMA, title="ALMA Oscillator")
     },
     {
         key: 'control-total',
-        version: 4,
+        version: 5,
         name: 'Control Total',
         description: 'Colorea las velas con los 13 estados originales de Control Total (Williams %R 40 + ADX 7), tal como estaba implementado en el proyecto anterior.',
         category: 'Domènec',
