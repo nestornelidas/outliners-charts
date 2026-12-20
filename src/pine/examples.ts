@@ -507,32 +507,45 @@ plot(ALMA, title="ALMA Oscillator")
     {
         key: 'control-total',
         name: 'Control Total',
-        description: 'Colorea las velas por convergencia de Williams %R y ADX: tendencia fuerte, acumulación o agotamiento. Portado a Pine desde la descripción original.',
+        description: 'Colorea las velas con la leyenda del autor: azul marino secuencia alcista, fucsia secuencia bajista, verde/rojo fuerza alcista, marrón/verde claro fuerza bajista y amarillo/azul claro/naranja pérdida de fuerza. Motor Williams %R + ADX/DMI.',
         category: 'Domènec',
         language: 'pine',
         source: `//@version=6
-// Control Total (portado a Pine desde la descripción del sistema de Domènec Surià:
-// el original solo existe como .itf de ProRealTime). Colorea las velas por la
-// convergencia del momentum (Williams %R) y la fuerza direccional (ADX).
+// Control Total — leyenda de colores del autor (BLOGdeDOC / sistema Domènec):
+//   Azul marino  #2563EB  secuencia alcista
+//   Fucsia       #FF00FF  secuencia bajista
+//   Verde        #00C853  fuerza alcista: impulso alcista
+//   Rojo         #F23645  fuerza alcista: corrección
+//   Marrón       #8B4513  fuerza bajista: impulso bajista
+//   Verde claro  #90EE90  fuerza bajista: corrección
+//   Amarillo     #FFEB3B  pérdida de fuerza / indecisión (momentum neutro)
+//   Azul claro   #87CEEB  pérdida de fuerza / indecisión (sesgo alcista)
+//   Naranja      #FF9800  pérdida de fuerza / indecisión (sesgo bajista)
+// El azul marino puro #000080 no se ve sobre fondo negro; se usa #2563EB,
+// un azul marino visible. Motor: Williams %R (momentum) + ADX/DMI
+// (secuencia = dirección dominante DMI; fuerza = ADX + momentum).
 indicator("Control Total", shorttitle="Control Total", overlay=true)
 lenR = input.int(14, "Periodo Williams %R", minval=1, group="Control Total")
 lenAdx = input.int(14, "Periodo ADX", minval=1, group="Control Total")
-adxStrong = input.int(25, "ADX tendencia fuerte", minval=1, group="Control Total")
-adxWeak = input.int(20, "ADX sin tendencia", minval=1, group="Control Total")
+adxStrong = input.int(25, "ADX fuerza", minval=1, group="Control Total")
+adxWeak = input.int(20, "ADX pérdida de fuerza", minval=1, group="Control Total")
 hh = ta.highest(high, lenR)
 ll = ta.lowest(low, lenR)
 willR = hh == ll ? -50.0 : -100.0 * (hh - close) / (hh - ll)
 [diPlus, diMinus, adx] = ta.dmi(lenAdx, lenAdx)
-bullMom = willR > -50
-bearMom = willR < -50
+seqBull = diPlus > diMinus
 strong = adx >= adxStrong
 weak = adx < adxWeak
-exhaustion = strong and ((diPlus > diMinus and willR < -80) or (diMinus > diPlus and willR > -20))
-col = exhaustion ? color.orange : strong and diPlus > diMinus and bullMom ? color.green : strong and diMinus > diPlus and bearMom ? color.red : weak ? color.gray : diPlus > diMinus ? color.new(color.teal, 30) : color.new(color.maroon, 30)
+// Fuerza alcista: impulso si el momentum está en zona alta, corrección si cae.
+bullImpulse = strong and seqBull and willR >= -20
+bullCorrection = strong and seqBull and willR <= -50
+// Fuerza bajista: impulso si el momentum está en zona baja, corrección si rebota.
+bearImpulse = strong and not seqBull and willR <= -80
+bearCorrection = strong and not seqBull and willR >= -50
+col = weak ? (willR > -35 ? #87CEEB : willR < -65 ? #FF9800 : #FFEB3B) : bullImpulse ? #00C853 : bullCorrection ? #F23645 : bearImpulse ? #8B4513 : bearCorrection ? #90EE90 : seqBull ? #2563EB : #FF00FF
 // plotcandle (no barcolor): en Vela, barcolor solo tiñe la columna de fondo;
 // plotcandle repinta el cuerpo/mecha/borde de la vela, que es lo buscado.
 plotcandle(open, high, low, close, title="Control Total", color=col, wickcolor=col, bordercolor=col)
-plotshape(exhaustion, "Agotamiento", shape.diamond, location.abovebar, color=color.orange, size=size.small)
 `,
     },
     {
