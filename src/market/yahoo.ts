@@ -241,7 +241,17 @@ export class YahooProvider implements DataProvider {
     async getBars(tickerRaw: string, timeframe: string, range: BarRange): Promise<OHLCV[]> {
         const ticker = tickerRaw.trim().toUpperCase();
         const m = mappingOf(timeframe);
-        const payload = await load(ticker, m);
+        let payload: Payload;
+        try {
+            payload = await load(ticker, m);
+        } catch (err) {
+            // Vela swallows provider errors into an empty chart: surface it ourselves.
+            tellOnce(`error:${ticker}:${timeframe}`, err instanceof Error ? err.message : String(err), 'error');
+            throw err;
+        }
+        if (!payload.bars.length) {
+            tellOnce(`empty:${ticker}:${timeframe}`, `Yahoo Finance no devolvió velas de ${ticker} en ${timeframe}.`, 'error');
+        }
         let bars = payload.bars;
         if (m.groupMs) bars = aggregate(bars, m.groupMs);
         if (range.from != null) bars = bars.filter((b) => b.time >= range.from!);
