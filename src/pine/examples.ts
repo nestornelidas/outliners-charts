@@ -548,9 +548,11 @@ bullCorrection = strong and seqBull and willR <= -50
 bearImpulse = strong and not seqBull and willR <= -80
 bearCorrection = strong and not seqBull and willR >= -50
 col = weak ? (willR > -35 ? #87CEEB : willR < -65 ? #FF9800 : #FFEB3B) : bullImpulse ? #00C853 : bullCorrection ? #F23645 : bearImpulse ? #8B4513 : bearCorrection ? #90EE90 : seqBull ? #2563EB : #FF00FF
-// plotcandle (no barcolor): en Vela, barcolor solo tiñe la columna de fondo;
-// plotcandle repinta el cuerpo/mecha/borde de la vela, que es lo buscado.
-plotcandle(open, high, low, close, title="Control Total", color=col, wickcolor=col, bordercolor=col)
+// force_overlay=true es imprescindible: sin él, Vela monta el indicador con
+// z por debajo de las velas principales (assignIndicatorZ) y estas tapan el
+// plotcandle con su verde/rojo clásico. Con force_overlay la serie se dibuja
+// tras las velas y repinta cuerpo/mecha/borde con la leyenda.
+plotcandle(open, high, low, close, title="Control Total", color=col, wickcolor=col, bordercolor=col, force_overlay=true)
 `,
     },
     {
