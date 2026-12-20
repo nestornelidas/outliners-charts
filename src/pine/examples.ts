@@ -510,49 +510,94 @@ plot(ALMA, title="ALMA Oscillator")
     },
     {
         key: 'control-total',
-        version: 2,
+        version: 4,
         name: 'Control Total',
-        description: 'Colorea las velas con la leyenda del autor: azul marino secuencia alcista, fucsia secuencia bajista, verde/rojo fuerza alcista, marrón/verde claro fuerza bajista y amarillo/azul claro/naranja pérdida de fuerza. Motor Williams %R + ADX/DMI.',
+        description: 'Colorea las velas con los 13 estados originales de Control Total (Williams %R 40 + ADX 7), tal como estaba implementado en el proyecto anterior.',
         category: 'Domènec',
         language: 'pine',
         source: `//@version=6
-// Control Total — leyenda de colores del autor (BLOGdeDOC / sistema Domènec):
-//   Azul marino  #2563EB  secuencia alcista
-//   Fucsia       #FF00FF  secuencia bajista
-//   Verde        #00C853  fuerza alcista: impulso alcista
-//   Rojo         #F23645  fuerza alcista: corrección
-//   Marrón       #8B4513  fuerza bajista: impulso bajista
-//   Verde claro  #90EE90  fuerza bajista: corrección
-//   Amarillo     #FFEB3B  pérdida de fuerza / indecisión (momentum neutro)
-//   Azul claro   #87CEEB  pérdida de fuerza / indecisión (sesgo alcista)
-//   Naranja      #FF9800  pérdida de fuerza / indecisión (sesgo bajista)
-// El azul marino puro #000080 no se ve sobre fondo negro; se usa #2563EB,
-// un azul marino visible. Motor: Williams %R (momentum) + ADX/DMI
-// (secuencia = dirección dominante DMI; fuerza = ADX + momentum).
+// Control Total — port fiel de calculateControlTotal del proyecto anterior
+// (nestornelidas/tradingview-gratis, src/lib/indicators/index.ts):
+// Williams %R periodo 40, ADX periodo 7, 13 estados con sus colores exactos.
+// rmaRaw original: media corrida de las primeras period muestras y despues
+// suavizado de Wilder (prev*(period-1)+v)/period; emite desde la muestra period.
+// adxRaw original: TR/+DM/-DM con 0 en la primera vela, DI desde rma, DX y
+// ADX = rma(DX con na->0) enmascarado hasta la vela 2*period-1.
 indicator("Control Total", shorttitle="Control Total", overlay=true)
-lenR = input.int(14, "Periodo Williams %R", minval=1, group="Control Total")
-lenAdx = input.int(14, "Periodo ADX", minval=1, group="Control Total")
-adxStrong = input.int(25, "ADX fuerza", minval=1, group="Control Total")
-adxWeak = input.int(20, "ADX pérdida de fuerza", minval=1, group="Control Total")
-hh = ta.highest(high, lenR)
-ll = ta.lowest(low, lenR)
-willR = hh == ll ? -50.0 : -100.0 * (hh - close) / (hh - ll)
-[diPlus, diMinus, adx] = ta.dmi(lenAdx, lenAdx)
-seqBull = diPlus > diMinus
-strong = adx >= adxStrong
-weak = adx < adxWeak
-// Fuerza alcista: impulso si el momentum está en zona alta, corrección si cae.
-bullImpulse = strong and seqBull and willR >= -20
-bullCorrection = strong and seqBull and willR <= -50
-// Fuerza bajista: impulso si el momentum está en zona baja, corrección si rebota.
-bearImpulse = strong and not seqBull and willR <= -80
-bearCorrection = strong and not seqBull and willR >= -50
-col = weak ? (willR > -35 ? #87CEEB : willR < -65 ? #FF9800 : #FFEB3B) : bullImpulse ? #00C853 : bullCorrection ? #F23645 : bearImpulse ? #8B4513 : bearCorrection ? #90EE90 : seqBull ? #2563EB : #FF00FF
-// force_overlay=true es imprescindible: sin él, Vela monta el indicador con
-// z por debajo de las velas principales (assignIndicatorZ) y estas tapan el
-// plotcandle con su verde/rojo clásico. Con force_overlay la serie se dibuja
-// tras las velas y repinta cuerpo/mecha/borde con la leyenda.
-plotcandle(open, high, low, close, title="Control Total", color=col, wickcolor=col, bordercolor=col, force_overlay=true)
+lenW = input.int(40, "Periodo Williams %R", minval=1, group="Control Total")
+lenAdx = input.int(7, "Periodo ADX", minval=1, group="Control Total")
+// Williams %R (wprRaw)
+hh = ta.highest(high, lenW)
+ll = ta.lowest(low, lenW)
+w = na(hh) or na(ll) ? na : hh == ll ? -50.0 : (hh - close) / (hh - ll) * -100.0
+// TR / +DM / -DM (adxRaw; primera vela = 0)
+tr = bar_index == 0 ? 0.0 : math.max(high - low, math.max(math.abs(high - close[1]), math.abs(low - close[1])))
+upMove = bar_index == 0 ? 0.0 : high - high[1]
+downMove = bar_index == 0 ? 0.0 : low[1] - low
+plusDM = upMove > downMove and upMove > 0 ? upMove : 0.0
+minusDM = downMove > upMove and downMove > 0 ? downMove : 0.0
+// rmaRaw x3 (TR, +DM, -DM)
+var float prevTR = na
+var int cntTR = 0
+if not na(tr)
+    if cntTR == 0
+        prevTR := tr
+        cntTR := 1
+    else if cntTR < lenAdx
+        prevTR := (prevTR * cntTR + tr) / (cntTR + 1)
+        cntTR += 1
+    else
+        prevTR := (prevTR * (lenAdx - 1) + tr) / lenAdx
+smoothTR = cntTR == lenAdx ? prevTR : na
+var float prevP = na
+var int cntP = 0
+if not na(plusDM)
+    if cntP == 0
+        prevP := plusDM
+        cntP := 1
+    else if cntP < lenAdx
+        prevP := (prevP * cntP + plusDM) / (cntP + 1)
+        cntP += 1
+    else
+        prevP := (prevP * (lenAdx - 1) + plusDM) / lenAdx
+smoothP = cntP == lenAdx ? prevP : na
+var float prevM = na
+var int cntM = 0
+if not na(minusDM)
+    if cntM == 0
+        prevM := minusDM
+        cntM := 1
+    else if cntM < lenAdx
+        prevM := (prevM * cntM + minusDM) / (cntM + 1)
+        cntM += 1
+    else
+        prevM := (prevM * (lenAdx - 1) + minusDM) / lenAdx
+smoothM = cntM == lenAdx ? prevM : na
+plusDI = not na(smoothTR) and smoothTR != 0 ? smoothP / smoothTR * 100.0 : na
+minusDI = not na(smoothTR) and smoothTR != 0 ? smoothM / smoothTR * 100.0 : na
+dx = na(plusDI) or na(minusDI) ? na : plusDI + minusDI != 0 ? math.abs(plusDI - minusDI) / (plusDI + minusDI) * 100.0 : 0.0
+// ADX = rmaRaw(DX con na->0), enmascarado i < 2*period-1
+dxIn = na(dx) ? 0.0 : dx
+var float prevAdx = na
+var int cntAdx = 0
+if cntAdx == 0
+    prevAdx := dxIn
+    cntAdx := 1
+else if cntAdx < lenAdx
+    prevAdx := (prevAdx * cntAdx + dxIn) / (cntAdx + 1)
+    cntAdx += 1
+else
+    prevAdx := (prevAdx * (lenAdx - 1) + dxIn) / lenAdx
+adx = cntAdx == lenAdx and bar_index >= lenAdx * 2 - 1 ? prevAdx : na
+// 13 estados exactos de calculateControlTotal
+forceUp = adx >= adx[1]
+priceUp = w > w[1]
+priceDown = w < w[1]
+col = w < -50 and forceUp and priceUp ? #00ff00 : w > -50 and w < -27 and forceUp and priceUp ? #78b946 : w > -27 and forceUp and priceUp ? #466446 : w > -50 and not forceUp and priceDown ? #fafa00 : w < -50 and not forceUp and priceDown ? #fa8c00 : w > -50 and forceUp and priceDown ? #fa0000 : w < -50 and w > -72 and forceUp and priceDown ? #d23c82 : w < -72 and forceUp and priceDown ? #642832 : w < -50 and not forceUp and priceUp ? #00ffff : w > -50 and not forceUp and priceUp ? #1eb4e6 : w < -50 ? #ff00ff : w > -50 ? #000096 : #787878
+valid = not na(w) and not na(adx) and not na(w[1]) and not na(adx[1])
+// force_overlay=true imprescindible: sin el, Vela dibuja el indicador bajo
+// las velas principales y estas tapan el plotcandle.
+plotcandle(open, high, low, close, title="Control Total", color=valid ? col : na, wickcolor=valid ? col : na, bordercolor=valid ? col : na, force_overlay=true)
 `,
     },
     {
