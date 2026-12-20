@@ -24,6 +24,25 @@ export const BRAND = {
  *  keeps the narrower system sans so prices still fit the fixed-width price axis. */
 export const BRAND_FONT = "'Montserrat Variable', Montserrat, 'Segoe UI', system-ui, sans-serif";
 
+/** Classic candle colours (Vela/TradingView originals), not the brand teal. */
+export const CANDLE_UP = '#089981';
+export const CANDLE_DOWN = '#F23645';
+
+const CHART_LOOK: Record<ThemeMode, Record<string, unknown>> = {
+    dark: {
+        layout: { background: '#000000', textColor: '#B2B5BE' },
+        grid: { vertLines: { color: '#161616' }, horzLines: { color: '#161616' } },
+        priceScale: { borderColor: '#262626' },
+        panes: { separatorColor: '#262626' },
+    },
+    light: {
+        layout: { background: '#FFFFFF', textColor: '#131722' },
+        grid: { vertLines: { color: '#E6E6E6' }, horzLines: { color: '#E6E6E6' } },
+        priceScale: { borderColor: '#D6DCE5' },
+        panes: { separatorColor: '#D6DCE5' },
+    },
+};
+
 export function registerThemes(): void {
     registerTheme({
         id: THEME_IDS.dark,
@@ -32,7 +51,7 @@ export function registerThemes(): void {
             base: 'dark',
             accent: BRAND.green,
             radius: 'md',
-            colors: { background: BRAND.ink, grid: '#161616', border: '#262626', up: BRAND.green, down: '#EF5350', accent: BRAND.green },
+            colors: { background: BRAND.ink, grid: '#161616', border: '#262626', up: CANDLE_UP, down: CANDLE_DOWN, accent: BRAND.green },
             tokens: { font: BRAND_FONT, 'accent-bright': '#2EB5A3', 'fg-on-fill': '#FFFFFF', 'surface-elev': BRAND.ink2, 'surface-overlay': BRAND.ink2 },
         }),
     });
@@ -43,7 +62,7 @@ export function registerThemes(): void {
             base: 'light',
             accent: BRAND.teal,
             radius: 'md',
-            colors: { background: '#FFFFFF', grid: '#EDF3F2', border: '#D3E0DD', up: BRAND.green, down: '#E5484D', accent: BRAND.teal },
+            colors: { background: '#FFFFFF', grid: '#E6E6E6', border: '#D6DCE5', up: CANDLE_UP, down: CANDLE_DOWN, accent: BRAND.teal },
             tokens: { font: BRAND_FONT, 'accent-bright': '#03857A', 'fg-on-fill': '#FFFFFF' },
         }),
     });
@@ -54,7 +73,19 @@ export const themeMode = (): ThemeMode => load<ThemeMode>('theme', 'dark');
 export function applyThemeMode(mode: ThemeMode): void {
     save('theme', mode);
     document.documentElement.dataset.ocTheme = mode;
-    workspace()?.setTheme(THEME_IDS[mode]);
+    const ws = workspace();
+    if (!ws) return;
+    ws.setTheme(THEME_IDS[mode]);
+    // Each chart persists its own rendererConfig (background, grid, candle colours)
+    // inside the saved workspace, and setTheme alone does not rewrite it — that is
+    // why the chart stayed dark/greenish after toggling. Push the look explicitly.
+    const look = {
+        ...CHART_LOOK[mode],
+        candles: { upColor: CANDLE_UP, downColor: CANDLE_DOWN, borderUpColor: CANDLE_UP, borderDownColor: CANDLE_DOWN, wickUpColor: CANDLE_UP, wickDownColor: CANDLE_DOWN },
+        bars: { upColor: CANDLE_UP, downColor: CANDLE_DOWN },
+        columns: { upColor: 'rgba(8,153,129,0.5)', downColor: 'rgba(242,54,69,0.5)' },
+    };
+    for (const cell of ws.cells()) cell.chart.renderer.applyConfig?.(look);
 }
 
 function aboutDialog(ctx: WidgetContext): void {

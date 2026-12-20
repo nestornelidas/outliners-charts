@@ -163,7 +163,7 @@ export function defineEditorThemes(monaco: typeof Monaco): void {
         base: 'vs-dark',
         inherit: true,
         rules: rules(true),
-        colors: { 'editor.background': '#000000', 'editor.lineHighlightBackground': '#0B1F1C', 'editorLineNumber.foreground': '#2F524C', 'editorGutter.background': '#041111' },
+        colors: { 'editor.background': '#000000', 'editor.lineHighlightBackground': '#0B1F1C', 'editorLineNumber.foreground': '#2F524C', 'editorGutter.background': '#000000' },
     });
     monaco.editor.defineTheme('oc-light', {
         base: 'vs',

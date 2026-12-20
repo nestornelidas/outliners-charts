@@ -2,17 +2,49 @@
 // reads the stores (some, like the alerts store, read localStorage when they are loaded).
 import { runPendingBootAction } from './backup';
 
-// Migration: workspaces saved before the pure-black dark theme may embed the old
-// greenish background (#041111) in chart settings; force it to black on boot.
+// Migration: the saved workspace document (key 'outliners-charts', NOT under the oc.
+// prefix) embeds each chart's rendererConfig — background, grid and candle colours.
+// Older versions saved the greenish #041111 background and brand-teal candles there,
+// and the theme toggle does not rewrite that config, so the chart stayed greenish
+// and never turned white. Normalise the saved look to the current theme on boot:
+// dark = pure black, light = white, classic candle colours in both.
 try {
-    for (let i = 0; i < localStorage.length; i++) {
-        const key = localStorage.key(i);
-        if (!key?.startsWith('oc.')) continue;
-        const value = localStorage.getItem(key);
-        if (value && /#041111/i.test(value)) localStorage.setItem(key, value.replace(/#041111/gi, '#000000'));
+    const mode = JSON.parse(localStorage.getItem('oc.theme') ?? '"dark"') === 'light' ? 'light' : 'dark';
+    const look =
+        mode === 'light'
+            ? { background: '#FFFFFF', textColor: '#131722', grid: '#E6E6E6', border: '#D6DCE5' }
+            : { background: '#000000', textColor: '#B2B5BE', grid: '#161616', border: '#262626' };
+    const raw = localStorage.getItem('outliners-charts');
+    if (raw) {
+        const doc = JSON.parse(raw) as { charts?: Array<{ rendererConfig?: Record<string, any> }> };
+        let changed = false;
+        for (const chart of doc.charts ?? []) {
+            const cfg = chart.rendererConfig;
+            if (!cfg) continue;
+            cfg.layout = { ...cfg.layout, background: look.background, textColor: look.textColor };
+            cfg.grid = {
+                vertLines: { ...cfg.grid?.vertLines, color: look.grid },
+                horzLines: { ...cfg.grid?.horzLines, color: look.grid },
+            };
+            cfg.priceScale = { ...cfg.priceScale, borderColor: look.border };
+            cfg.panes = { ...cfg.panes, separatorColor: look.border };
+            cfg.candles = {
+                ...cfg.candles,
+                upColor: '#089981',
+                downColor: '#F23645',
+                borderUpColor: '#089981',
+                borderDownColor: '#F23645',
+                wickUpColor: '#089981',
+                wickDownColor: '#F23645',
+            };
+            cfg.bars = { ...cfg.bars, upColor: '#089981', downColor: '#F23645' };
+            cfg.columns = { ...cfg.columns, upColor: 'rgba(8,153,129,0.5)', downColor: 'rgba(242,54,69,0.5)' };
+            changed = true;
+        }
+        if (changed) localStorage.setItem('outliners-charts', JSON.stringify(doc));
     }
 } catch {
-    /* storage unavailable: theme defaults still apply */
+    /* storage unavailable or malformed: theme defaults still apply */
 }
 
 export const bootNotice = runPendingBootAction();
