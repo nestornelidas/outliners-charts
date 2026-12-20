@@ -2,6 +2,7 @@
 import { registerSidePanel, type WidgetContext } from '@luxalgo/vela/plugin';
 import { Dialog } from '@luxalgo/vela/ui';
 import { workspace } from '../app/app';
+import { foldSearch } from '../app/search-text';
 import { downloadText, pickFile } from '../app/storage';
 import { btn, confirmDialog, fmtDate, h } from '../app/ui';
 import { editor } from './editor';
@@ -63,7 +64,7 @@ export function registerLibraryPanel(): void {
 
             const search = h('input.oc-input', { type: 'search', placeholder: 'Buscar por nombre o descripción…', 'aria-label': 'Buscar scripts', 'data-testid': 'lib-search' });
             search.addEventListener('input', () => {
-                query = search.value.trim().toLowerCase();
+                query = foldSearch(search.value.trim());
                 paint();
             });
             const catSel = h('select.oc-select', { 'aria-label': 'Categoría' }, h('option', { value: '', text: 'Todas las categorías' }));
@@ -123,7 +124,7 @@ export function registerLibraryPanel(): void {
                 const items = lib.scripts().filter((s) => {
                     if (onlyFav && !s.favorite) return false;
                     if (category && s.category !== category) return false;
-                    if (query && !`${s.name} ${s.description} ${s.category}`.toLowerCase().includes(query)) return false;
+                    if (query && !foldSearch(`${s.name} ${s.description} ${s.category}`).includes(query)) return false;
                     return true;
                 });
                 list.replaceChildren();

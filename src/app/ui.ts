@@ -1,6 +1,7 @@
 // Small DOM + dialog helpers shared by the app's panels (built on Vela's UI kit Dialog).
 import { Dialog } from '@luxalgo/vela/ui';
 import { iconMarkup } from '@luxalgo/vela/ui';
+import { foldSearch } from './search-text';
 
 type Attrs = Record<string, string | number | boolean | undefined | null>;
 
@@ -112,11 +113,11 @@ export function pickDialog<T>(host: HTMLElement, title: string, items: T[], rend
         const search = h('input.oc-input', { type: 'search', placeholder: 'Buscar…', 'aria-label': 'Buscar' });
         const list = h('div.oc-pick-list');
         const paint = (): void => {
-            const q = search.value.trim().toLowerCase();
+            const q = foldSearch(search.value.trim());
             list.replaceChildren();
             for (const item of items) {
                 const r = render(item);
-                if (q && !`${r.label} ${r.detail ?? ''}`.toLowerCase().includes(q)) continue;
+                if (q && !foldSearch(`${r.label} ${r.detail ?? ''}`).includes(q)) continue;
                 const row = h('button.oc-pick-row', { type: 'button' }, h('span.oc-pick-label', { text: r.label }), r.detail ? h('span.oc-pick-detail', { text: r.detail }) : null);
                 row.onclick = () => finish(item);
                 list.append(row);

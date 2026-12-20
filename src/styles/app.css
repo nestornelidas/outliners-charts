@@ -1016,19 +1016,5 @@ html[data-oc-theme='light'] .vela-widget-topbar [data-action-id='oc.brand'] {
     height: 24px !important;
 }
 
-/* ══ Chart watermark: the Outliners logo above Vela's «SYMBOL · timeframe» (src/app/watermark.ts) ══
-   The logo is filled with currentColor inside Vela's .vela-watermark, so it shares the mark's
-   color (white on dark, black on light) and its faintness. Width only: the height follows the
-   logo's own proportions, which the PNG export relies on to draw it undistorted. */
-.vela-watermark > .oc-wm-logo {
-    display: block;
-    flex: none;
-    width: min(42%, 440px);
-    height: auto;
-    aspect-ratio: 404.61 / 142.24;
-    margin-bottom: 0.3em;
-}
-/* The watermark toggle hides the mark: the logo goes with it (the replay line may stay). */
-.vela-watermark > .oc-wm-logo:has(+ span[hidden]) {
-    display: none;
-}
+/* Sin marca de agua ni logo en el centro del gráfico (pedido del usuario). */
+.vela-watermark { display: none !important; }
