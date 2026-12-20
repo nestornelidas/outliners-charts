@@ -4,7 +4,7 @@ body {
     padding: 0;
     height: 100%;
     overflow: hidden;
-    background: #041111;
+    background: #000000;
     font-family: 'Montserrat Variable', Montserrat, 'Segoe UI', system-ui, sans-serif;
 }
 
@@ -23,7 +23,7 @@ body {
     background:
         radial-gradient(75% 95% at 20% 0%, rgba(37, 160, 145, 0.55) 0%, rgba(37, 160, 145, 0) 70%),
         radial-gradient(65% 75% at 100% 100%, rgba(2, 114, 104, 0.6) 0%, rgba(2, 114, 104, 0) 70%),
-        #041111;
+        #000000;
     color: #ffffff;
     font: 500 14px/1.4 'Montserrat Variable', Montserrat, 'Segoe UI', system-ui, sans-serif;
     transition: opacity 0.35s ease;
