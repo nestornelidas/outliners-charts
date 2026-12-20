@@ -248,7 +248,7 @@ if goFlat
     },
     {
         key: 'tunel-domenec',
-        version: 2,
+        version: 3,
         name: 'Túnel Domènec',
         description: 'Genial Line, zona de corrección EMA8/Wilder8 y tres cintas EMA 123/188, 416/618 y 882/1223. Rescatado del proyecto anterior.',
         category: 'Domènec',
@@ -285,8 +285,8 @@ Baix = dema(Baix1, VelasBanda)
 
 // Cálculo de c9
 c9 = (Mitjana + ta.sma(close, 34)) / 2
-color_genial = c9 > c9[1] ? color.blue : color.red
-genialplot = plot(c9 , color = color_genial, style = plot.style_cross, join = false, linewidth = 2, title = 'GENIAL LINE')
+color_genial = c9 > c9[1] ? #00C853 : color.red
+genialplot = plot(c9 , color = color_genial, linewidth = 3, title = 'GENIAL LINE')
 
 //  End Genial Line
 
@@ -306,7 +306,7 @@ wilder8 = f_wwma(8, close)
 //  End Wilder 8
 
 
-fill_color = ema8 > wilder8 ? color.new(color.green, 75) : color.new(color.red, 75)
+fill_color = ema8 > wilder8 ? color.new(color.green, 90) : color.new(color.red, 90)
 plotema8 = plot(ema8, color = fill_color, linewidth = 2, title = 'EMA 8 ZONA CORRECCION')
 plotwilder8 = plot(wilder8, color = color.rgb(133, 56, 5), linewidth = 2, style = plot.style_circles, title = 'Wilder 8 ZONA CORRECCION')
 
@@ -343,9 +343,9 @@ cinta2_1 = plot(pema618, title='EMA 618 TUNEL 2', color=color.yellow, linewidth=
 cinta3 = plot(pema882, title='EMA-882 TUNEL 3', color=#FF1493, linewidth=1, editable = true)
 cinta3_1 = plot(pema1223, title='EMA 1223 TUNEL 3', color=#FF1493, linewidth=1, editable = true)
 
-fill(cinta1, cinta1_1, color=color.new(color.blue, transp=75), title='COLOR TUNEL 1', editable=true)
-fill(cinta2, cinta2_1, color=color.new(color.yellow, transp=75), title='COLOR TUNEL 2', editable=true)
-fill(cinta3, cinta3_1, color=color.new(#FF1493, transp=75), title='COLOR TUNEL 3', editable=true)
+fill(cinta1, cinta1_1, color=color.new(color.blue, transp=88), title='COLOR TUNEL 1', editable=true)
+fill(cinta2, cinta2_1, color=color.new(color.yellow, transp=88), title='COLOR TUNEL 2', editable=true)
+fill(cinta3, cinta3_1, color=color.new(#FF1493, transp=88), title='COLOR TUNEL 3', editable=true)
 
 //////FIN TUNEL DOMENEC
 `,
@@ -510,7 +510,7 @@ plot(ALMA, title="ALMA Oscillator")
     },
     {
         key: 'control-total',
-        version: 2,
+        version: 3,
         name: 'Control Total',
         description: 'Colorea las velas con la leyenda del autor: azul marino secuencia alcista, fucsia secuencia bajista, verde/rojo fuerza alcista, marrón/verde claro fuerza bajista y amarillo/azul claro/naranja pérdida de fuerza. Motor Williams %R + ADX/DMI.',
         category: 'Domènec',
@@ -532,8 +532,8 @@ plot(ALMA, title="ALMA Oscillator")
 indicator("Control Total", shorttitle="Control Total", overlay=true)
 lenR = input.int(14, "Periodo Williams %R", minval=1, group="Control Total")
 lenAdx = input.int(14, "Periodo ADX", minval=1, group="Control Total")
-adxStrong = input.int(25, "ADX fuerza", minval=1, group="Control Total")
-adxWeak = input.int(20, "ADX pérdida de fuerza", minval=1, group="Control Total")
+adxStrong = input.int(30, "ADX fuerza", minval=1, group="Control Total")
+adxWeak = input.int(16, "ADX pérdida de fuerza", minval=1, group="Control Total")
 hh = ta.highest(high, lenR)
 ll = ta.lowest(low, lenR)
 willR = hh == ll ? -50.0 : -100.0 * (hh - close) / (hh - ll)
@@ -541,12 +541,14 @@ willR = hh == ll ? -50.0 : -100.0 * (hh - close) / (hh - ll)
 seqBull = diPlus > diMinus
 strong = adx >= adxStrong
 weak = adx < adxWeak
-// Fuerza alcista: impulso si el momentum está en zona alta, corrección si cae.
-bullImpulse = strong and seqBull and willR >= -20
-bullCorrection = strong and seqBull and willR <= -50
-// Fuerza bajista: impulso si el momentum está en zona baja, corrección si rebota.
-bearImpulse = strong and not seqBull and willR <= -80
-bearCorrection = strong and not seqBull and willR >= -50
+upCandle = close >= open
+// Recalibrado contra la referencia del autor (SAN mensual): la secuencia es
+// el estado base; el impulso exige extremo de momentum, ADX fuerte y vela a
+// favor; la corrección es frecuente (momentum flojo o vela en contra).
+bullImpulse = strong and seqBull and willR >= -18 and upCandle
+bullCorrection = adx >= 20 and seqBull and (willR <= -36 or not upCandle)
+bearImpulse = strong and not seqBull and willR <= -88 and not upCandle
+bearCorrection = adx >= 20 and not seqBull and (willR >= -58 or upCandle)
 col = weak ? (willR > -35 ? #87CEEB : willR < -65 ? #FF9800 : #FFEB3B) : bullImpulse ? #00C853 : bullCorrection ? #F23645 : bearImpulse ? #8B4513 : bearCorrection ? #90EE90 : seqBull ? #2563EB : #FF00FF
 // force_overlay=true es imprescindible: sin él, Vela monta el indicador con
 // z por debajo de las velas principales (assignIndicatorZ) y estas tapan el
