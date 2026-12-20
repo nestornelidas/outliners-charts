@@ -9,6 +9,8 @@ export interface ExampleScript {
     category: string;
     language: ScriptLanguage;
     source: string;
+    /** Shipped-example version; Domenec examples are force-synced into saved libraries/charts. */
+    version?: number;
 }
 
 export const EXAMPLES: ExampleScript[] = [
@@ -246,6 +248,7 @@ if goFlat
     },
     {
         key: 'tunel-domenec',
+        version: 2,
         name: 'Túnel Domènec',
         description: 'Genial Line, zona de corrección EMA8/Wilder8 y tres cintas EMA 123/188, 416/618 y 882/1223. Rescatado del proyecto anterior.',
         category: 'Domènec',
@@ -349,6 +352,7 @@ fill(cinta3, cinta3_1, color=color.new(#FF1493, transp=75), title='COLOR TUNEL 3
     },
     {
         key: 'multiavisos',
+        version: 2,
         name: 'Multiavisos',
         description: 'Divergencias, máximos/mínimos, corrección, agotamiento y oscilador ALMA. Rescatado del proyecto anterior; dibujos adaptados a marcas.',
         category: 'Domènec',
@@ -506,6 +510,7 @@ plot(ALMA, title="ALMA Oscillator")
     },
     {
         key: 'control-total',
+        version: 2,
         name: 'Control Total',
         description: 'Colorea las velas con la leyenda del autor: azul marino secuencia alcista, fucsia secuencia bajista, verde/rojo fuerza alcista, marrón/verde claro fuerza bajista y amarillo/azul claro/naranja pérdida de fuerza. Motor Williams %R + ADX/DMI.',
         category: 'Domènec',

@@ -14,6 +14,7 @@ export interface LibraryScript {
     createdAt: number;
     updatedAt: number;
     exampleKey?: string;
+    exampleVersion?: number;
 }
 
 export const CATEGORIES = ['Tendencia', 'Momentum', 'Volatilidad', 'Volumen', 'Señales', 'Estrategias', 'Multi-timeframe', 'Otros'];
@@ -38,7 +39,36 @@ function sanitize(raw: unknown): LibraryScript | null {
         createdAt: typeof r.createdAt === 'number' ? r.createdAt : now,
         updatedAt: typeof r.updatedAt === 'number' ? r.updatedAt : now,
         ...(typeof r.exampleKey === 'string' ? { exampleKey: r.exampleKey } : {}),
+        ...(typeof r.exampleVersion === 'number' ? { exampleVersion: r.exampleVersion } : {}),
     };
+}
+
+const DOMENEC_KEYS = new Set(['tunel-domenec', 'multiavisos', 'control-total']);
+
+/**
+ * Force-sync shipped Domenec examples into the saved library. Seeding only added
+ * missing examples, so a library saved with an older Control Total kept painting
+ * with the old palette forever, even after the shipped source changed.
+ */
+export function syncDomenecExamples(): number {
+    let n = 0;
+    for (const s of cache ?? []) {
+        if (!s.exampleKey || !DOMENEC_KEYS.has(s.exampleKey)) continue;
+        const ex = EXAMPLES.find((e) => e.key === s.exampleKey);
+        if (!ex) continue;
+        if (s.source !== ex.source || s.exampleVersion !== ex.version) {
+            s.name = ex.name;
+            s.description = ex.description;
+            s.source = ex.source;
+            s.language = ex.language;
+            s.category = ex.category;
+            s.exampleVersion = ex.version;
+            s.updatedAt = Date.now();
+            n++;
+        }
+    }
+    if (n) save(KEY, cache);
+    return n;
 }
 
 export function scripts(): LibraryScript[] {
@@ -49,6 +79,7 @@ export function scripts(): LibraryScript[] {
             seedExamples(false);
         } else {
             cache = (Array.isArray(stored) ? stored : []).map(sanitize).filter((s): s is LibraryScript => s !== null);
+            syncDomenecExamples();
         }
     }
     return cache;
@@ -119,6 +150,7 @@ export function seedExamples(notify = true): number {
             createdAt: now,
             updatedAt: now,
             exampleKey: ex.key,
+            ...(ex.version ? { exampleVersion: ex.version } : {}),
         });
         n++;
     }
