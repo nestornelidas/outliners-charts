@@ -33,7 +33,36 @@ const RANGES = new Set(['1d', '5d', '1mo', '3mo', '6mo', '1y', '2y', '5y', '10y'
 const SYMBOL_RE = /^[A-Za-z0-9^=.\-]{1,24}$/;
 
 const UA =
-    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0 Safari/537.36';
+    'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+const HEADERS = {
+    'User-Agent': UA,
+    Accept: 'application/json, text/plain, */*',
+    'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
+    Referer: 'https://finance.yahoo.com/',
+    Origin: 'https://finance.yahoo.com',
+};
+
+// Yahoo increasingly 429s datacenter IPs (Vercel) without a session cookie + crumb.
+// Best effort: fetch both once and reuse; if that fails, plain requests still go out.
+let session: { cookie: string; crumb: string } | null = null;
+async function yahooSession(): Promise<{ cookie: string; crumb: string } | null> {
+    if (session) return session;
+    try {
+        const seed = await fetch('https://fc.yahoo.com', { headers: HEADERS, signal: AbortSignal.timeout(10_000) });
+        const cookie = (seed.headers.get('set-cookie') ?? '').split(';')[0] ?? '';
+        if (!cookie) return null;
+        const res = await fetch('https://query1.finance.yahoo.com/v1/test/getcrumb', {
+            headers: { ...HEADERS, Cookie: cookie },
+            signal: AbortSignal.timeout(10_000),
+        });
+        const crumb = (await res.text()).trim();
+        if (!res.ok || !crumb || crumb.length > 64) return null;
+        session = { cookie, crumb };
+        return session;
+    } catch {
+        return null;
+    }
+}
 
 /** Cache lifetime by bar size: intraday refreshes often, daily+ rarely. */
 function ttlMs(interval: string): number {
@@ -60,10 +89,20 @@ interface YahooChart {
 async function fetchYahoo(symbol: string, interval: string, range: string): Promise<YahooPayload> {
     const path = `/v8/finance/chart/${encodeURIComponent(symbol)}?range=${range}&interval=${interval}&includePrePost=false`;
     let lastError = '';
-    for (const host of ['query1.finance.yahoo.com', 'query2.finance.yahoo.com']) {
+    const sess = await yahooSession();
+    const attempts: Array<{ host: string; auth: boolean }> = [
+        { host: 'query1.finance.yahoo.com', auth: !!sess },
+        { host: 'query2.finance.yahoo.com', auth: !!sess },
+        { host: 'query1.finance.yahoo.com', auth: false },
+        { host: 'query2.finance.yahoo.com', auth: false },
+    ];
+    for (const [i, attempt] of attempts.entries()) {
+        const host = attempt.host;
         try {
-            const res = await fetch(`https://${host}${path}`, {
-                headers: { 'User-Agent': UA, Accept: 'application/json' },
+            if (i > 0) await new Promise((r) => setTimeout(r, 600 * i));
+            const url = `https://${host}${path}${attempt.auth && sess ? `&crumb=${encodeURIComponent(sess.crumb)}` : ''}`;
+            const res = await fetch(url, {
+                headers: attempt.auth && sess ? { ...HEADERS, Cookie: sess.cookie } : HEADERS,
                 signal: AbortSignal.timeout(20_000),
             });
             if (res.status === 429) {
