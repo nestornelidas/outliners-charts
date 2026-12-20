@@ -71,7 +71,7 @@ try {
             if (Array.isArray(o)) return o.forEach(walk);
             for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
                 if (k === 'oc.scripts' && Array.isArray(v)) {
-                    for (const item of v as Array<{ source?: unknown }>) {
+                    for (const item of v as Array<{ source?: unknown; inputs?: unknown; exampleVersion?: unknown }>) {
                         if (typeof item?.source !== 'string') continue;
                         const m = /indicator\s*\(\s*(?:title\s*[=:]\s*)?["'`]([^"'`]+)["'`]/.exec(item.source);
                         const title = (m?.[1] ?? '')
@@ -80,9 +80,15 @@ try {
                             .toLowerCase()
                             .trim();
                         const key = titles.get(title);
-                        const shipped = key ? EXAMPLES.find((e) => e.key === key)?.source : undefined;
-                        if (shipped && item.source !== shipped) {
-                            item.source = shipped;
+                        const ex = key ? EXAMPLES.find((e) => e.key === key) : undefined;
+                        if (ex && (item.source !== ex.source || item.exampleVersion !== ex.version)) {
+                            item.source = ex.source;
+                            // Inputs guardados de una versión anterior pueden
+                            // pisar los valores por defecto nuevos (p. ej.
+                            // lenAdx=14 del Control Total reconstruido frente
+                            // al 7 original): al migrar, volver a defaults.
+                            if (ex.key === 'control-total' || item.exampleVersion != null) item.inputs = {};
+                            item.exampleVersion = ex.version;
                             changed = true;
                         }
                     }

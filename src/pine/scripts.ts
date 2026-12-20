@@ -321,15 +321,18 @@ const DOMENEC_TITLES = new Map([
  * it kept painting with the old palette. On restore, Domenec instances are
  * force-reloaded from the shipped source.
  */
-export function migratedDomenecSource(source: string): string {
+export function domenecExample(source: string) {
     const title = parseMeta(source).title
         .normalize('NFD')
         .replace(/[\u0300-\u036f]/g, '')
         .toLowerCase()
         .trim();
     const key = DOMENEC_TITLES.get(title);
-    if (!key) return source;
-    return EXAMPLES.find((e) => e.key === key)?.source ?? source;
+    return key ? EXAMPLES.find((e) => e.key === key) : undefined;
+}
+
+export function migratedDomenecSource(source: string): string {
+    return domenecExample(source)?.source ?? source;
 }
 
 interface StoredScript {
@@ -340,6 +343,7 @@ interface StoredScript {
     props: Record<string, InputValue>;
     visible: boolean;
     libId?: string;
+    exampleVersion?: number;
 }
 
 let restoreNotice: ((msg: string) => void) | null = null;
@@ -360,6 +364,9 @@ export function registerScriptPersistence(): void {
                 props: h.propValues(),
                 visible: h.visible,
                 ...(libLinks.has(h.id) ? { libId: libLinks.get(h.id) } : {}),
+                ...(h.source && domenecExample(h.source)?.version != null
+                    ? { exampleVersion: domenecExample(h.source)!.version }
+                    : {}),
             })),
         restore: (payload, ctx) => {
             if (!Array.isArray(payload)) return;
@@ -367,7 +374,12 @@ export function registerScriptPersistence(): void {
                 const live = new Set(ctx.chart.indicators().map((h) => h.id));
                 for (const raw of payload as Partial<StoredScript>[]) {
                     if (!raw || typeof raw.source !== 'string' || typeof raw.id !== 'string' || live.has(raw.id)) continue;
+                    const ex = domenecExample(raw.source);
+                    const migrated = !!ex && (raw.source !== ex.source || raw.exampleVersion !== ex.version);
                     raw.source = migratedDomenecSource(raw.source);
+                    // Al migrar de versión, los inputs guardados pueden pisar
+                    // los defaults nuevos (lenAdx=14 antiguo vs 7 original).
+                    if (migrated && (ex!.key === 'control-total' || raw.exampleVersion != null)) raw.inputs = {};
                     const language: ScriptLanguage = raw.language === 'pinets-js' ? 'pinets-js' : 'pine';
                     if (language === 'pinets-js' && !(await hasConsent(raw.source))) {
                         restoreNotice?.(`No se restauró «${parseMeta(raw.source).title}»: el código JavaScript necesita tu permiso. Ábrelo desde el editor.`);
