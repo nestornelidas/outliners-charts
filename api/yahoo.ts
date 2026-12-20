@@ -1,8 +1,8 @@
-// Vercel serverless proxy for the Yahoo Finance chart API (server/yahoo.ts), so real
+// Vercel serverless proxy for the Yahoo Finance chart API (api/_yahoo.ts), so real
 // stocks/indices/futures (YAHOO:AAPL, YAHOO:SAN.MC, YAHOO:^IBEX, YAHOO:GC=F…) work online.
 // Yahoo has no CORS for browsers and may 429 cloud IPs: answers are CDN-cached and the
 // shared module serves its last good copy stale when Yahoo refuses.
-import { getYahoo } from '../server/yahoo.ts';
+import { getYahoo } from './_yahoo.js';
 
 type Req = { url?: string; query?: Record<string, string | string[] | undefined> };
 type Res = {

@@ -1,7 +1,7 @@
-// Vercel serverless version of the local macro service (server/macro.ts), so the
+// Vercel serverless version of the local macro service (api/_macro.ts), so the
 // ECONOMICS:/FX: symbols also work when the app is deployed online. The disk cache
 // is best-effort on Vercel (read-only fs); the in-memory cache still applies per instance.
-import { getSeries } from '../../../server/macro.ts';
+import { getSeries } from '../../_macro.js';
 
 export default async function handler(req: { query: Record<string, string | string[] | undefined> }, res: {
     status(code: number): { json(body: unknown): void };
