@@ -11,8 +11,8 @@ export const THEME_IDS: Record<ThemeMode, string> = { dark: 'outliners-dark', li
 
 /** Outliners brandbook 2025: color palette (dark to light) and the gradient's mint end. */
 export const BRAND = {
-    ink: '#041111',
-    ink2: '#0D1916',
+    ink: '#000000',
+    ink2: '#0A0A0A',
     deep: '#042320',
     pine: '#02403B',
     teal: '#027268',
@@ -27,12 +27,12 @@ export const BRAND_FONT = "'Montserrat Variable', Montserrat, 'Segoe UI', system
 export function registerThemes(): void {
     registerTheme({
         id: THEME_IDS.dark,
-        label: 'Outliners oscuro',
+        label: 'Negro',
         theme: createTheme({
             base: 'dark',
             accent: BRAND.green,
             radius: 'md',
-            colors: { background: BRAND.ink, grid: '#0B1F1C', border: '#123430', up: BRAND.green, down: '#EF5350', accent: BRAND.green },
+            colors: { background: BRAND.ink, grid: '#161616', border: '#262626', up: BRAND.green, down: '#EF5350', accent: BRAND.green },
             tokens: { font: BRAND_FONT, 'accent-bright': '#2EB5A3', 'fg-on-fill': '#FFFFFF', 'surface-elev': BRAND.ink2, 'surface-overlay': BRAND.ink2 },
         }),
     });

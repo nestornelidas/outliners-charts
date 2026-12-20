@@ -13,6 +13,7 @@ const PROVIDER: Record<string, string> = {
     economics: 'Datos macro',
     fx: 'Divisas',
     fx_idc: 'Divisas',
+    yahoo: 'Yahoo Finance',
 };
 const STALE_MS = 90_000;
 
@@ -103,6 +104,10 @@ export function registerStatus(): void {
                 } else if (isMacroProvider(m.provider)) {
                     // Official figures: daily or monthly, never a live tape.
                     render(el, 'live', `${provider} · Oficial`, `Proveedor: ${provider}\nSímbolo: ${m.symbol ?? '—'}\nDatos oficiales (bancos centrales, FMI, OCDE) descargados por el servidor local, sin claves.\nSe actualizan cada 6 a 12 horas.`);
+                    return;
+                } else if (m.provider === 'yahoo') {
+                    // Yahoo quotes may be delayed by the exchange; never claim real-time.
+                    render(el, 'delayed', `${provider} · Posible retraso`, `Proveedor: ${provider}\nSímbolo: ${m.symbol ?? '—'}\nAcciones, índices y futuros reales vía Yahoo Finance (sin claves).\nLa cotización puede ir con retraso según la bolsa.`);
                     return;
                 } else if (lastBar && Date.now() - lastBar > STALE_MS) {
                     level = 'delayed';

@@ -6,6 +6,7 @@ import { HyperliquidProvider } from '@luxalgo/vela/providers/hyperliquid';
 import { withThreeDay } from './market/three-day';
 import { withFuturesStream } from './market/binance-futures';
 import { MacroProvider } from './market/macro';
+import { YahooProvider } from './market/yahoo';
 import { APP_FORMATTERS } from './app/number-format';
 import { registerHistoryAutoload } from './market/history';
 import { registerLocale } from '@luxalgo/vela/plugin';
@@ -71,6 +72,8 @@ const ws = new VelaWorkspace('#app', {
         economics: () => new MacroProvider('economics'),
         fx: () => new MacroProvider('fx'),
         fx_idc: () => new MacroProvider('fx_idc'),
+        // Real stocks/indices/futures via Yahoo Finance proxy (server/yahoo.ts, api/yahoo.ts).
+        yahoo: () => new YahooProvider(),
     },
     // Both modes use the official, unmodified PineWorkerEngine; its worker is started inside
     // a sandboxed iframe (src/pine/sandbox.ts). One unit per language, so stopping a stuck
