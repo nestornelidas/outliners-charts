@@ -8,6 +8,7 @@ import { Dialog } from '@luxalgo/vela/ui';
 import { load, save, uid, escapeHtml } from '../app/storage';
 import { MACRO_PREFIXES, M2_SERIES, macroSymbolSupported, type M2Series } from '../market/macro-catalog';
 import { HUNG_MS } from './sandbox';
+import { EXAMPLES } from './examples';
 
 export type ScriptLanguage = 'pine' | 'pinets-js';
 export const LANGUAGE_LABEL: Record<ScriptLanguage, string> = { pine: 'Pine Script', 'pinets-js': 'PineTS (JavaScript)' };
@@ -307,6 +308,30 @@ export const scriptTitle = (h: IndicatorHandle): string => (h.source ? parseMeta
 
 // ── Persistence (per chart cell, inside Vela's workspace document) ───────────────────────
 
+const DOMENEC_TITLES = new Map([
+    ['control total', 'control-total'],
+    ['tunel domenec', 'tunel-domenec'],
+    ['tunel de domenec', 'tunel-domenec'],
+    ['multiavisos', 'multiavisos'],
+]);
+
+/**
+ * Chart instances embed their own copy of the source in the workspace document,
+ * so updating the shipped example never reached an already-added Control Total:
+ * it kept painting with the old palette. On restore, Domenec instances are
+ * force-reloaded from the shipped source.
+ */
+export function migratedDomenecSource(source: string): string {
+    const title = parseMeta(source).title
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .trim();
+    const key = DOMENEC_TITLES.get(title);
+    if (!key) return source;
+    return EXAMPLES.find((e) => e.key === key)?.source ?? source;
+}
+
 interface StoredScript {
     id: string;
     source: string;
@@ -342,6 +367,7 @@ export function registerScriptPersistence(): void {
                 const live = new Set(ctx.chart.indicators().map((h) => h.id));
                 for (const raw of payload as Partial<StoredScript>[]) {
                     if (!raw || typeof raw.source !== 'string' || typeof raw.id !== 'string' || live.has(raw.id)) continue;
+                    raw.source = migratedDomenecSource(raw.source);
                     const language: ScriptLanguage = raw.language === 'pinets-js' ? 'pinets-js' : 'pine';
                     if (language === 'pinets-js' && !(await hasConsent(raw.source))) {
                         restoreNotice?.(`No se restauró «${parseMeta(raw.source).title}»: el código JavaScript necesita tu permiso. Ábrelo desde el editor.`);

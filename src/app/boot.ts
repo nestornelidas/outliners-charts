@@ -1,6 +1,7 @@
 // Imported FIRST by main.ts: applies a queued backup import / reset before any other module
 // reads the stores (some, like the alerts store, read localStorage when they are loaded).
 import { runPendingBootAction } from './backup';
+import { EXAMPLES } from '../pine/examples';
 
 // Migration: the saved workspace document (key 'outliners-charts', NOT under the oc.
 // prefix) embeds each chart's rendererConfig — background, grid and candle colours.
@@ -48,3 +49,49 @@ try {
 }
 
 export const bootNotice = runPendingBootAction();
+
+// Migration: chart instances embed their own copy of the Pine source in the
+// workspace document (cell state `oc.scripts`). Updating the shipped Domenec
+// examples never reached an already-added Control Total, which kept painting
+// with the old palette. Rewrite those saved sources to the shipped ones on boot,
+// before the workspace restores them.
+try {
+    const titles = new Map([
+        ['control total', 'control-total'],
+        ['tunel domenec', 'tunel-domenec'],
+        ['tunel de domenec', 'tunel-domenec'],
+        ['multiavisos', 'multiavisos'],
+    ]);
+    const raw = localStorage.getItem('outliners-charts');
+    if (raw) {
+        const doc = JSON.parse(raw) as unknown;
+        let changed = false;
+        const walk = (o: unknown): void => {
+            if (!o || typeof o !== 'object') return;
+            if (Array.isArray(o)) return o.forEach(walk);
+            for (const [k, v] of Object.entries(o as Record<string, unknown>)) {
+                if (k === 'oc.scripts' && Array.isArray(v)) {
+                    for (const item of v as Array<{ source?: unknown }>) {
+                        if (typeof item?.source !== 'string') continue;
+                        const m = /indicator\s*\(\s*(?:title\s*[=:]\s*)?["'`]([^"'`]+)["'`]/.exec(item.source);
+                        const title = (m?.[1] ?? '')
+                            .normalize('NFD')
+                            .replace(/[\u0300-\u036f]/g, '')
+                            .toLowerCase()
+                            .trim();
+                        const key = titles.get(title);
+                        const shipped = key ? EXAMPLES.find((e) => e.key === key)?.source : undefined;
+                        if (shipped && item.source !== shipped) {
+                            item.source = shipped;
+                            changed = true;
+                        }
+                    }
+                } else walk(v);
+            }
+        };
+        walk(doc);
+        if (changed) localStorage.setItem('outliners-charts', JSON.stringify(doc));
+    }
+} catch {
+    /* malformed storage: restore-time migration in scripts.ts still applies */
+}
