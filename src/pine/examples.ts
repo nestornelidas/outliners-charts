@@ -245,6 +245,295 @@ if goFlat
 `,
     },
     {
+        key: 'tunel-domenec',
+        name: 'Túnel Domènec',
+        description: 'Genial Line, zona de corrección EMA8/Wilder8 y tres cintas EMA 123/188, 416/618 y 882/1223. Rescatado del proyecto anterior.',
+        category: 'Domènec',
+        language: 'pine',
+        source: `//@version=6
+indicator('TUNEL DOMENEC', shorttitle = 'TUNEL DOMENEC', overlay = true, max_bars_back = 3000)
+
+//  Genial Line
+
+// Parámetros
+VelasBanda = 20
+Desviacio = 3.14159265358979
+
+var SmoothPrice = close
+var SmoothRange = 0.0
+
+// Cálculo de valores suavizados
+if bar_index > 1
+    SmoothPrice := (SmoothPrice[1] * (VelasBanda - 1) + close) / VelasBanda
+    SmoothRange := (SmoothRange[1] * (VelasBanda - 1) + (high - low)) / VelasBanda
+
+Alt1 = (SmoothPrice + SmoothRange * Desviacio)
+Baix1 = (SmoothPrice - SmoothRange * Desviacio)
+Mitjana = (Alt1 + Baix1) / 2
+
+// Función para calcular DEMA
+dema(src, length) =>
+    ema1 = ta.ema(src, length)
+    ema2 = ta.ema(ema1, length)
+    2 * ema1 - ema2
+
+Alt = dema(Alt1, VelasBanda)
+Baix = dema(Baix1, VelasBanda)
+
+// Cálculo de c9
+c9 = (Mitjana + ta.sma(close, 34)) / 2
+color_genial = c9 > c9[1] ? color.blue : color.red
+genialplot = plot(c9 , color = color_genial, style = plot.style_cross, join = false, linewidth = 2, title = 'GENIAL LINE')
+
+//  End Genial Line
+
+//   Correction Zone
+src = input.source(close, 'Fuente')
+
+ema8 = ta.ema(src, input.int(8, title = 'EMA-8'))
+
+// Wilder 8
+f_wwma(l, p) =>
+    wwma = 0.
+    wwma := (nz(wwma[1]) * (l - 1) + p) / l
+    wwma
+
+
+wilder8 = f_wwma(8, close)
+//  End Wilder 8
+
+
+fill_color = ema8 > wilder8 ? color.new(color.green, 75) : color.new(color.red, 75)
+plotema8 = plot(ema8, color = fill_color, linewidth = 2, title = 'EMA 8 ZONA CORRECCION')
+plotwilder8 = plot(wilder8, color = color.rgb(133, 56, 5), linewidth = 2, style = plot.style_circles, title = 'Wilder 8 ZONA CORRECCION')
+
+
+// Colorear fondo entre las emas
+fill(plotema8, plotwilder8, color=fill_color, title='TUNEL DE CORRECCION', editable = true)
+
+///////FIN ZONA DE CORRECCION
+
+/////TUNEL DOMENEC
+
+ema123 = input.int(123, title='EMA-123')
+ema188 = input.int(188, title='EMA-188')
+
+ema416 = input.int(416, title='EMA-416')
+ema618 = input.int(618, title='EMA-618')
+
+ema882 = input.int(882, title='EMA-882')
+ema1223 = input.int(1223, title='EMA-1223')
+
+pema123 = ta.ema(src, ema123)
+pema188 = ta.ema(src, ema188)
+pema416 = ta.ema(src, ema416)
+pema618 = ta.ema(src, ema618)
+pema882 = ta.ema(src, ema882)
+pema1223 = ta.ema(src, ema1223)
+
+cinta1 = plot(pema123, title='EMA-123 TUNEL 1', color=color.blue, linewidth=1, editable = true)
+cinta1_1 = plot(pema188, title='EMA 188 TUNEL 1', color=color.blue, linewidth=1, editable = true)
+
+cinta2 = plot(pema416, title='EMA-416 TUNEL 2', color=color.yellow, linewidth=1, editable = true)
+cinta2_1 = plot(pema618, title='EMA 618 TUNEL 2', color=color.yellow, linewidth=1, editable = true)
+
+cinta3 = plot(pema882, title='EMA-882 TUNEL 3', color=#FF1493, linewidth=1, editable = true)
+cinta3_1 = plot(pema1223, title='EMA 1223 TUNEL 3', color=#FF1493, linewidth=1, editable = true)
+
+fill(cinta1, cinta1_1, color=color.new(color.blue, transp=75), title='COLOR TUNEL 1', editable=true)
+fill(cinta2, cinta2_1, color=color.new(color.yellow, transp=75), title='COLOR TUNEL 2', editable=true)
+fill(cinta3, cinta3_1, color=color.new(#FF1493, transp=75), title='COLOR TUNEL 3', editable=true)
+
+//////FIN TUNEL DOMENEC
+`,
+    },
+    {
+        key: 'multiavisos',
+        name: 'Multiavisos',
+        description: 'Divergencias, máximos/mínimos, corrección, agotamiento y oscilador ALMA. Rescatado del proyecto anterior; dibujos adaptados a marcas.',
+        category: 'Domènec',
+        language: 'pine',
+        source: `//@version=6
+indicator(title="MULTIAVISOS", shorttitle="MULTIAVISOS+", overlay=true)
+
+// Inputs
+N = input.int(25, title="Periodos Divergencias", minval=1)
+r = input.int(5, title="DEMA Period r", minval=1)
+q = input.int(3, title="DEMA Period q", minval=1)
+p = input.int(8, title="Highest/Lowest Period", minval=1)
+Indicarmaxmin = input.bool(false, title="Indicar Max/Min")
+IndicarCorreccion = input.bool(false, title="Indicar Correccion")
+periode = input.int(30, title="Periodo Cond1", minval=1)
+permitjdesv = input.int(120, title="Periodo Desviacion", minval=1)
+ClaridaddeGrafico = input.int(2, title="Claridad del grafico")
+Usecajastoploss = input.bool(false, title="Usar Cajas Stop Loss")
+Sig = input.int(4, title="Sig ALMA", minval=1)
+Offs = input.float(0.85, title="Offs ALMA")
+fa = input.int(15, title="fa ALMA", minval=1)
+Sl = input.int(25, title="Sl ALMA", minval=1)
+Transparencia = input.int(70, title="Transparencia Cajas", minval=0, maxval=100)
+AjusteSLatr = input.float(1.5, title="Ajuste SL ATR")
+NumVelasEst = input.int(3, title="Num Velas Est", minval=1)
+customclose = close //Defino el cierre personalizado como el cierre normal, esto lo puedes cambiar
+
+// Calculations
+maximo = ta.highest(high, p)
+minimo = ta.lowest(low, p)
+
+// El oscilador
+oscilador = (close - minimo) / (maximo - minimo) * 100
+
+// Implementación Manual de DEMA
+dema(source, length) =>
+    ema1 = ta.ema(source, length)
+    ema2 = ta.ema(ema1, length)
+    2 * ema1 - ema2
+
+// Per trobar el %K y %D del demastic
+Oscilador1 = dema(oscilador, q)
+varoscil = dema(Oscilador1, r)
+
+//Divergencias
+if bar_index > 10 + 1 + N
+    //Divergencias Baxistas
+    if Oscilador1[1] > Oscilador1 and Oscilador1[1] > Oscilador1[2]
+        extremum2 = Oscilador1[1]
+        extremum1 = ta.highest(Oscilador1, N)
+        preciomax2 = close[1]
+        preciomax = ta.highest(close, N)
+        if extremum2 < extremum1 and preciomax2 > preciomax[1]
+            var float zz = na
+            for i = 1 to N
+                if close[i] == preciomax[1]
+                    zz := i * 1.0  // Convert to float for line.new
+                    break
+            if not na(zz)
+                plotshape(true, "Divergencia bajista", shape.triangledown, location.abovebar, color=color.rgb(180, 0, 0), size=size.small)
+
+    //Divergencias Alcistas
+    if Oscilador1[1] < Oscilador1 and Oscilador1[1] < Oscilador1[2]
+        extremum22 = Oscilador1[1]
+        extremum11 = ta.lowest(Oscilador1, N)
+        preciomin2 = close[1]
+        preciomin = ta.lowest(close, N)
+        if extremum22 > extremum11 and preciomin2 < preciomin[1]
+            var float zz2 = na
+            for i2 = 1 to N
+                if close[i2] == preciomin[1]
+                    zz2 := i2 * 1.0  // Convert to float for line.new
+                    break
+            if not na(zz2)
+                plotshape(true, "Divergencia alcista", shape.triangleup, location.belowbar, color=color.rgb(0, 150, 0), size=size.small)
+
+//Marcador de maxims o minims de un cecle de al menys 80 veles
+var int shifttext = ClaridaddeGrafico //Declarar shifttext fuera del if para que siempre esté definido
+var int cond1 = 0  // Declarar cond1 aquí
+
+if Indicarmaxmin
+    if high >= ta.highest(high, 80)
+        cond1 := 1
+    else
+        cond1 := 0
+    if cond1 == 1
+        plotshape(true, "Maximo 80", shape.labeldown, location.abovebar, color=color.rgb(0, 0, 200), text="Ma", textcolor=color.white, size=size.tiny)
+    if low <= ta.lowest(low, 80)
+        plotshape(true, "Minimo 80", shape.labelup, location.belowbar, color=color.rgb(250, 0, 0), text="Mi", textcolor=color.white, size=size.tiny)
+
+ZC = ta.ema(close, 15)
+
+if IndicarCorreccion
+    if close > ZC
+        if close[1] > close[2] and close[2] > close[3] and close < close[1]
+            plotshape(true, "Correccion bajista", shape.triangledown, location.abovebar, color=color.rgb(250, 0, 0), size=size.small)
+
+    if close < ZC
+        if close[1] < close[2] and close[2] < close[3] and close > close[1]
+            plotshape(true, "Correccion alcista", shape.triangleup, location.belowbar, color=color.rgb(0, 0, 150), size=size.small)
+
+//Primera Condicio
+Cond1 = (ta.highest(close, periode) - close) / ta.highest(close, periode)
+av1 = ta.sma(Cond1, permitjdesv)
+stdv1 = ta.stdev(Cond1, permitjdesv)
+Cond1zon = av1 + stdv1
+
+//Segona condicio
+Cond2 = ta.sma(close, periode)
+av2 = ta.sma(Cond2, permitjdesv)
+stdv = ta.stdev(Cond2, permitjdesv)
+Cond2zon = av2 - stdv
+
+//Si entrem a zona de ultima baixada del cicle amb Esgotament Baixos extrem
+//dibuixar sombras negres
+if Cond1 > Cond1zon and Cond2 < Cond2zon
+    plotshape(true, "Agotamiento bajista", shape.circle, location.belowbar, color=color.rgb(150, 0, 0), size=size.small)
+
+//ALMA
+//Paramatres
+Price1 = close //Defino el precio de cierre a usar, esto lo puedes cambiar
+
+//---Mitjana Movil Rapida
+m = Offs * (fa - 1)
+s = fa / Sig
+float WtdSum = 0.0
+float CumWt = 0.0
+for k = 0 to fa - 1
+    float Wtd = math.exp(-((k - m) * (k - m)) / (2 * s * s)) //Declare Wtd inside the loop
+    WtdSum := WtdSum + Wtd * Price1[fa - 1 - k]
+    CumWt := CumWt + Wtd
+faMA = WtdSum / CumWt
+
+//---Mitjana Movil Lenta
+n = Offs * (Sl - 1)
+t = Sl / Sig
+float SWtdSum = 0.0
+float SCumWt = 0.0
+for k = 0 to Sl - 1
+    float SWtd = math.exp(-((k - n) * (k - n)) / (2 * t * t)) //Declare SWtd inside the loop
+    SWtdSum := SWtdSum + SWtd * Price1[Sl - 1 - k]
+    SCumWt := SCumWt + SWtd //Corrected to use SWtd instead of Wtd
+SlMA = SWtdSum / SCumWt
+
+//Alma oscilador
+ALMA = faMA - SlMA
+
+if Usecajastoploss
+    tra = Transparencia //Transparencia
+    AtrValue = ta.atr(14) //Calcula el ATR aquí
+    bgcolor(ALMA > 0 ? color.new(color.rgb(0, 0, 150), tra) : ALMA < 0 ? color.new(color.rgb(250, 0, 0), tra) : na, title="Zona stop loss")
+
+plot(ALMA, title="ALMA Oscillator")
+`,
+    },
+    {
+        key: 'control-total',
+        name: 'Control Total',
+        description: 'Colorea las velas por convergencia de Williams %R y ADX: tendencia fuerte, acumulación o agotamiento. Portado a Pine desde la descripción original.',
+        category: 'Domènec',
+        language: 'pine',
+        source: `//@version=6
+// Control Total (portado a Pine desde la descripción del sistema de Domènec Surià:
+// el original solo existe como .itf de ProRealTime). Colorea las velas por la
+// convergencia del momentum (Williams %R) y la fuerza direccional (ADX).
+indicator("Control Total", shorttitle="Control Total", overlay=true)
+lenR = input.int(14, "Periodo Williams %R", minval=1, group="Control Total")
+lenAdx = input.int(14, "Periodo ADX", minval=1, group="Control Total")
+adxStrong = input.int(25, "ADX tendencia fuerte", minval=1, group="Control Total")
+adxWeak = input.int(20, "ADX sin tendencia", minval=1, group="Control Total")
+hh = ta.highest(high, lenR)
+ll = ta.lowest(low, lenR)
+willR = hh == ll ? -50.0 : -100.0 * (hh - close) / (hh - ll)
+[diPlus, diMinus, adx] = ta.dmi(lenAdx, lenAdx)
+bullMom = willR > -50
+bearMom = willR < -50
+strong = adx >= adxStrong
+weak = adx < adxWeak
+exhaustion = strong and ((diPlus > diMinus and willR < -80) or (diMinus > diPlus and willR > -20))
+col = exhaustion ? color.orange : strong and diPlus > diMinus and bullMom ? color.green : strong and diMinus > diPlus and bearMom ? color.red : weak ? color.gray : diPlus > diMinus ? color.new(color.teal, 30) : color.new(color.maroon, 30)
+barcolor(col, title="Control Total")
+plotshape(exhaustion, "Agotamiento", shape.diamond, location.abovebar, color=color.orange, size=size.small)
+`,
+    },
+    {
         key: 'js-ema',
         name: 'EMA doble (PineTS JavaScript)',
         description: 'El mismo tipo de indicador escrito con la sintaxis JavaScript de PineTS. Requiere permiso explícito.',
