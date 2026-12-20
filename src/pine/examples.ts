@@ -529,7 +529,9 @@ strong = adx >= adxStrong
 weak = adx < adxWeak
 exhaustion = strong and ((diPlus > diMinus and willR < -80) or (diMinus > diPlus and willR > -20))
 col = exhaustion ? color.orange : strong and diPlus > diMinus and bullMom ? color.green : strong and diMinus > diPlus and bearMom ? color.red : weak ? color.gray : diPlus > diMinus ? color.new(color.teal, 30) : color.new(color.maroon, 30)
-barcolor(col, title="Control Total")
+// plotcandle (no barcolor): en Vela, barcolor solo tiñe la columna de fondo;
+// plotcandle repinta el cuerpo/mecha/borde de la vela, que es lo buscado.
+plotcandle(open, high, low, close, title="Control Total", color=col, wickcolor=col, bordercolor=col)
 plotshape(exhaustion, "Agotamiento", shape.diamond, location.abovebar, color=color.orange, size=size.small)
 `,
     },

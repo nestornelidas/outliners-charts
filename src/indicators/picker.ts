@@ -4,6 +4,7 @@
 import type { InputValue, NativeIndicatorInfo } from '@luxalgo/vela';
 import { registerWidgetAction, type WidgetContext } from '@luxalgo/vela/plugin';
 import { Dialog } from '@luxalgo/vela/ui';
+import { foldSearch } from '../app/search-text';
 import { load, save } from '../app/storage';
 import { btn, h, icon } from '../app/ui';
 import { editor } from '../pine/editor';
@@ -62,11 +63,11 @@ async function entries(ctx: WidgetContext): Promise<Entry[]> {
         type: n.type,
         title: n.title,
         category: CATEGORY_OF[n.type] ?? 'Otros',
-        words: `${n.title} ${n.type.replace(/-/g, ' ')} ${ACRONYMS[n.type] ?? ''}`.toLowerCase(),
+        words: foldSearch(`${n.title} ${n.type.replace(/-/g, ' ')} ${ACRONYMS[n.type] ?? ''}`),
     }));
-    for (const a of ALIASES) out.push({ ...a, kind: 'native', words: `${a.title} ${a.words}`.toLowerCase() });
+    for (const a of ALIASES) out.push({ ...a, kind: 'native', words: foldSearch(`${a.title} ${a.words}`) });
     for (const s of lib.scripts()) {
-        out.push({ key: `s:${s.id}`, kind: 'script', id: s.id, title: s.name, category: s.category, example: !!s.exampleKey, words: `${s.name} ${s.description} ${s.category} ${LANGUAGE_LABEL[s.language]}`.toLowerCase() });
+        out.push({ key: `s:${s.id}`, kind: 'script', id: s.id, title: s.name, category: s.category, example: !!s.exampleKey, words: foldSearch(`${s.name} ${s.description} ${s.category} ${LANGUAGE_LABEL[s.language]}`) });
     }
     return out;
 }
@@ -102,7 +103,7 @@ export async function openIndicatorPicker(ctx: WidgetContext): Promise<void> {
     };
 
     const visible = (e: Entry): boolean => {
-        if (query) return query.split(/\s+/).every((w) => e.words.includes(w) || e.title.toLowerCase().includes(w));
+        if (query) return query.split(/\s+/).every((w) => e.words.includes(w) || foldSearch(e.title).includes(w));
         switch (category) {
             case 'Favoritos':
                 return favs.has(e.key);
@@ -190,7 +191,7 @@ export async function openIndicatorPicker(ctx: WidgetContext): Promise<void> {
     };
 
     search.addEventListener('input', () => {
-        query = search.value.trim().toLowerCase();
+        query = foldSearch(search.value.trim());
         paint();
     });
 
