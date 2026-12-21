@@ -86,7 +86,7 @@ body {
     }
 }
 
-/* ══ Outliners Charts components (inherit Vela theme tokens: --vela-*) ═══════════════ */
+/* ══ Gráficos components (inherit Vela theme tokens: --vela-*) ═══════════════ */
 :root {
     /* Brandbook 2025: #25A091 green and the gradient's mint end. */
     --oc-accent: #25a091;
