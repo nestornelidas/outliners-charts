@@ -167,7 +167,8 @@ function mappingOf(timeframe: string): Mapping {
             return { interval: '1d', range: '10y', group: 3, groupMs: 3 * DAY };
         case 'W':
         case '1W':
-            return { interval: '1wk', range: 'max' };
+            // range=max makes Yahoo coarsen 1wk to monthly/quarterly bars; 10y keeps weeks.
+            return { interval: '1wk', range: '10y' };
         case 'M':
         case '1M':
             return { interval: '1mo', range: 'max' };
@@ -223,6 +224,34 @@ function aggregate(bars: OHLCV[], groupMs: number): OHLCV[] {
     return out;
 }
 
+/**
+ * Yahoo's daily FX bars (=X) are fixing-style: open ≈ close every day (median
+ * |close-open| is ~0.5% of the day's range for EURGBP), so candles render as
+ * long wicks with no body. Hourly bars have real OHLC (median body ~40% of
+ * range), so the last 2 years of daily bars are aggregated from 60m bars
+ * (open = first hour, close = last). Older history keeps Yahoo's daily
+ * high/low/close with open = previous close — how a 24h market actually
+ * opens — expanding high/low to include it. Weekly/monthly Yahoo bars
+ * already have real bodies and are untouched.
+ */
+export function fxDailyBars(daily: OHLCV[], hourly: OHLCV[]): OHLCV[] {
+    const aggregated = aggregate(hourly, DAY);
+    const firstAggregated = aggregated[0]?.time ?? Infinity;
+    const older: OHLCV[] = [];
+    for (let i = 0; i < daily.length; i++) {
+        const bar = daily[i]!;
+        if (bar.time >= firstAggregated) break;
+        const open = i > 0 ? daily[i - 1]!.close : bar.open;
+        older.push({
+            ...bar,
+            open,
+            high: Math.max(bar.high, open, bar.close),
+            low: Math.min(bar.low, open, bar.close),
+        });
+    }
+    return [...older, ...aggregated];
+}
+
 export class YahooProvider implements DataProvider {
     info(): ProviderInfo {
         return { name: 'yahoo', displayName: 'Yahoo Finance', capabilities: { enumerate: true, stream: true, symbolInfo: true } };
@@ -264,6 +293,10 @@ export class YahooProvider implements DataProvider {
             tellOnce(`empty:${ticker}:${timeframe}`, `Yahoo Finance no devolvió velas de ${ticker} en ${timeframe}.`, 'error');
         }
         let bars = payload.bars;
+        if (ticker.endsWith('=X') && (timeframe === 'D' || timeframe === '1D' || timeframe === '3D')) {
+            const hourly = await load(ticker, { interval: '60m', range: '2y' });
+            bars = fxDailyBars(bars, hourly.bars);
+        }
         if (m.groupMs) bars = aggregate(bars, m.groupMs);
         if (range.from != null) bars = bars.filter((b) => b.time >= range.from!);
         if (range.to != null) bars = bars.filter((b) => b.time <= range.to!);
