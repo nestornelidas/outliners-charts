@@ -255,6 +255,43 @@ test('11 · modificar, bloquear, duplicar, eliminar, deshacer y borrar dibujos',
     await expect.poll(async () => (await drawings(page)).length).toBe(0);
 });
 
+test('11b · los dibujos son por símbolo: no se comparten entre valores', async ({ app }) => {
+    const { page } = app;
+    // Draw on BTC (the starting symbol).
+    await drawTwoPoint(page, 'Líneas', 'trendline', [0.35, 0.45], [0.65, 0.3]);
+    await expect.poll(async () => (await drawings(page)).length).toBe(1);
+    const btcDrawing = (await drawings(page))[0]!;
+
+    // Switching to ETH must not carry the BTC line over.
+    await clickWatchRow(page, 'BINANCE:ETHUSDT');
+    await waitLoaded(page, 'ETHUSDT');
+    await expect.poll(async () => (await drawings(page)).length).toBe(0);
+
+    // ETH gets its own drawing.
+    await drawTwoPoint(page, 'Fibonacci', 'fibretracement', [0.3, 0.7], [0.6, 0.25]);
+    await expect.poll(async () => (await drawings(page)).length).toBe(1);
+    expect((await drawings(page))[0]!.type).toBe('fibretracement');
+
+    // Back on BTC, its own line returns (same id) and the ETH Fibonacci is gone.
+    await clickWatchRow(page, 'BINANCE:BTCUSDT');
+    await waitLoaded(page, 'BTCUSDT');
+    await expect.poll(async () => (await drawings(page)).length).toBe(1);
+    expect((await drawings(page))[0]!.id).toBe(btcDrawing.id);
+    expect((await drawings(page))[0]!.type).toBe('trendline');
+
+    // After a reload the BTC set is still BTC's, and ETH still has only its own.
+    await page.waitForTimeout(1500); // let the per-symbol store and autosaves settle
+    await page.reload();
+    await waitReady(page);
+    expect((await market(page)).symbol).toBe('BINANCE:BTCUSDT');
+    await expect.poll(async () => (await drawings(page)).length).toBe(1);
+    expect((await drawings(page))[0]!.id).toBe(btcDrawing.id);
+    await clickWatchRow(page, 'BINANCE:ETHUSDT');
+    await waitLoaded(page, 'ETHUSDT');
+    await expect.poll(async () => (await drawings(page)).length).toBe(1);
+    expect((await drawings(page))[0]!.type).toBe('fibretracement');
+});
+
 // ── 4. Editor y Pine Script ─────────────────────────────────────────────────────────
 
 test('12 · crear un indicador Pine desde cero en el editor', async ({ app }) => {
