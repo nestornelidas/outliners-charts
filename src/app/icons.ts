@@ -1,6 +1,6 @@
 // App icons, registered in Vela's icon registry (16px stroke icons, `currentColor`).
 import { registerIcon, svg16 } from '@luxalgo/vela/ui';
-// Outliners isotipo from the 2025 brandbook, filled with `currentColor`: white on the dark theme,
+// Gráficos isotipo from the 2025 brandbook, filled with `currentColor`: white on the dark theme,
 // black on the light one (the brandbook's negative/positive versions).
 import ISOTIPO from '../brand/isotipo.svg?raw';
 

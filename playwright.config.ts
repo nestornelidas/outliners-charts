@@ -1,6 +1,6 @@
 import { defineConfig } from '@playwright/test';
 
-// E2E suite for Outliners Charts. Uses the Google Chrome already installed on the machine
+// E2E suite for Gráficos. Uses the Google Chrome already installed on the machine
 // (channel "chrome"); set PW_CHANNEL=chromium to use Playwright's bundled Chromium instead
 // (requires `npx playwright install chromium`). The dev server is reused if already running.
 const PORT = 5173;

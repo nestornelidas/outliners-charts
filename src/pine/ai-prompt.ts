@@ -38,7 +38,7 @@ Código original:
 [INSERTAR AUTOMÁTICAMENTE]`;
 
 const MARKER = '[INSERTAR AUTOMÁTICAMENTE]';
-export const NO_ERROR_TEXT = 'No se registró ningún error de ejecución (el script todavía no se ejecutó en Outliners Charts).';
+export const NO_ERROR_TEXT = 'No se registró ningún error de ejecución (el script todavía no se ejecutó en Gráficos).';
 
 export function buildAiPrompt(source: string, error: string | null): string {
     const values = [VERSIONS.pinets, error?.trim() || NO_ERROR_TEXT, source.replace(/\s+$/, '')];

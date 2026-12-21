@@ -2,7 +2,7 @@
 // backup (src/app/backup.ts) can find them; the chart workspace itself is persisted by
 // Vela under its own key (`persist: WORKSPACE_KEY` in main.ts).
 
-export const WORKSPACE_KEY = 'outliners-charts';
+export const WORKSPACE_KEY = 'graficos';
 const PREFIX = 'oc.';
 
 export function load<T>(key: string, fallback: T): T {

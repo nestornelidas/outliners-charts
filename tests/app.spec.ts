@@ -1,4 +1,4 @@
-// Outliners Charts — end-to-end suite (Playwright + the installed Google Chrome).
+// Gráficos — end-to-end suite (Playwright + the installed Google Chrome).
 // Every test starts from an empty browser profile against live public market data.
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
@@ -52,7 +52,7 @@ async function runFromEditor(page: Page, code: string, title: string): Promise<v
 
 test('01 · la app abre sin errores', async ({ app }) => {
     const { page } = app;
-    await expect(page).toHaveTitle(/Outliners Charts/);
+    await expect(page).toHaveTitle(/Gráficos/);
     await expect(page.locator('[data-action-id="oc.brand"]').first()).toBeVisible();
     await expect(page.locator('#oc-splash')).toHaveCount(0);
     for (const id of ['indicators', 'oc.editor', 'oc.replay', 'oc.status', 'oc.theme', 'oc.backup']) {
@@ -500,7 +500,7 @@ test('23 · exportar e importar la configuración (copia de seguridad)', async (
     const file = 'tests/.output/backup-prueba.json';
     await download.saveAs(file);
     const backup = JSON.parse(readFileSync(file, 'utf8'));
-    expect(backup.app).toBe('outliners-charts');
+    expect(backup.app).toBe('graficos');
     expect(backup.kind).toBe('backup');
     expect(backup.data.library.some((s: any) => s.name === 'Copia de prueba')).toBe(true);
     expect(backup.data.jsConsent).toBeUndefined();
@@ -831,7 +831,7 @@ test('37 · perpetuos de Binance: velas en vivo por WebSocket y precios en la li
 test('38 · datos que la app no tiene: aviso claro; valores enormes en escala compacta', async ({ app }) => {
     const { page } = app;
     await runFromEditor(page, S.PINE_MISSING_DATA, 'Datos ausentes');
-    const text = await waitConsole(page, /pide datos que Outliners Charts no tiene/);
+    const text = await waitConsole(page, /pide datos que Gráficos no tiene/);
     for (const sym of ['ECONOMICS:USGDP', 'TVC:DXY']) expect(text).toContain(sym);
     expect(text, 'símbolo solo presente en un comentario').not.toContain('CNM2');
     expect(text, 'Binance sí tiene datos').not.toContain('BINANCE:ETHUSDT');
@@ -863,7 +863,7 @@ test('39 · datos macro: un M2 global con ECONOMICS:/FX_IDC: y fuentes oficiales
     await runFromEditor(page, S.PINE_GLOBAL_M2, 'M2 global (prueba)');
     // Every symbol is served: no missing-data warning, and the approximate series are named.
     const text = await waitConsole(page, /Datos macro aproximados/);
-    expect(text).not.toContain('pide datos que Outliners Charts no tiene');
+    expect(text).not.toContain('pide datos que Gráficos no tiene');
     for (const code of ['FIM2', 'INM2', 'PHM2', 'MXM2']) expect(text).toContain(code);
     expect(text, 'solo en un comentario').not.toContain('KRM2');
 

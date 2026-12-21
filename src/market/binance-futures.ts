@@ -40,7 +40,7 @@ function streamPerpetual(provider: DataProvider, ticker: string, tf: string, int
         const old = ws;
         ws = null;
         old?.close();
-        console.warn(`[Outliners] Binance futuros: ${ticker} ${tf} sin datos en ${MARKET_WS}; se usa el método del proveedor.`);
+        console.warn(`[Gráficos] Binance futuros: ${ticker} ${tf} sin datos en ${MARKET_WS}; se usa el método del proveedor.`);
         fallback = provider.subscribe!(ticker, tf, onBar, opts);
     };
 

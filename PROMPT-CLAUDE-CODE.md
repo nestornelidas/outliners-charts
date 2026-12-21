@@ -1,7 +1,7 @@
 # Construye tu propia versión con Claude Code
 
 Si no quieres usar el código de este repositorio, puedes pedirle a **Claude Code** que construya
-desde cero una plataforma equivalente con el prompt de abajo. Resume lo que pedimos para Outliners
+desde cero una plataforma equivalente con el prompt de abajo. Resume lo que pedimos para Gráficos
 Charts y agrega lo que aprendimos en el camino: las versiones que funcionan juntas, las fuentes de
 datos que sirven y los errores que ya resolvimos, para que no tengas que descubrirlos de nuevo.
 
@@ -22,7 +22,7 @@ datos que sirven y los errores que ya resolvimos, para que no tengas que descubr
    escríbele «sigue»; si ves un error, pégaselo.
 4. Al terminar, abre `INICIAR.bat` (o `npm run dev`) y entra a <http://localhost:5173>.
 
-El resultado no va a ser idéntico a Outliners Charts: Claude toma sus propias decisiones. Las
+El resultado no va a ser idéntico a Gráficos: Claude toma sus propias decisiones. Las
 versiones y fuentes de datos del prompt son las que funcionaron en diciembre de 2026; si alguna
 cambió, Claude debería detectarlo en las pruebas y adaptarse.
 

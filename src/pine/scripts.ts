@@ -143,7 +143,7 @@ export function dataWarning(source: string): string | null {
             ? ' Los mercados HIP-3 (HYPERLIQUID:xyz:…) se pueden abrir en el gráfico, pero no pedir con request.security.'
             : '';
         parts.push(
-            `Este script pide datos que Outliners Charts no tiene: ${list}. Aquí hay datos de Binance, Coinbase y Hyperliquid, ` +
+            `Este script pide datos que Gráficos no tiene: ${list}. Aquí hay datos de Binance, Coinbase y Hyperliquid, ` +
                 `el M2 de ${M2_SERIES.length} economías (ECONOMICS:) y tipos de cambio diarios (FX:, FX_IDC:), ` +
                 `así que esas series quedan vacías y lo que dependa de ellas no se dibuja (no es un problema de escala). ` +
                 `Si el mismo par cotiza en Binance (por ejemplo BYBIT:BTCUSDT), se usan los datos de Binance.${hip3}`,

@@ -34,7 +34,7 @@ export function macroData(): Plugin {
     return {
         name: 'oc-macro-data',
         configResolved(config) {
-            setMacroCacheDir(join(config.root, 'node_modules', '.cache', 'outliners-macro'));
+            setMacroCacheDir(join(config.root, 'node_modules', '.cache', 'graficos-macro'));
         },
         configureServer(server) {
             server.middlewares.use('/api/macro', handler);

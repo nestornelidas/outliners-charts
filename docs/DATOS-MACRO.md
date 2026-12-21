@@ -1,6 +1,6 @@
 # Datos macro: M2 por economía y tipos de cambio
 
-Outliners Charts sirve los símbolos macro que usan los indicadores de **M2 global** de TradingView,
+Gráficos sirve los símbolos macro que usan los indicadores de **M2 global** de TradingView,
 con los mismos nombres, para que esos scripts funcionen sin cambios:
 
 | Símbolo | Qué es | Ejemplo |
@@ -22,7 +22,7 @@ serie no se puede descargar y no hay copia guardada, queda vacía (`na`) y la ap
   cada serie de su fuente (`server/macro.ts`) y la publica en `/api/macro/m2/<CÓDIGO>` y
   `/api/macro/fx/<MONEDA>`. Así el navegador no depende de que cada banco central permita pedidos
   desde otra página (CORS).
-- Las series se guardan en `node_modules/.cache/outliners-macro/` y se renuevan cada 12 horas (M2)
+- Las series se guardan en `node_modules/.cache/graficos-macro/` y se renuevan cada 12 horas (M2)
   o 6 horas (divisas). Una copia de hasta 3 días se muestra al instante mientras se descarga la
   nueva. Si una fuente no responde, se sigue usando la última copia y la app lo avisa. Borrar esa
   carpeta fuerza una descarga completa.
