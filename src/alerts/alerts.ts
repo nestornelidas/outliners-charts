@@ -219,7 +219,7 @@ export function registerAlerts(): void {
             );
             const list = h('div.oc-list', { 'data-testid': 'alert-list' });
             const logEl = h('div.oc-alert-log');
-            const info = h('div.oc-note', {}, icon('oc-alert'), h('span', { text: 'Las alertas se evalúan en este navegador: solo funcionan mientras Outliners Charts esté abierto. También puedes crear una alerta con clic derecho sobre el gráfico.' }));
+            const info = h('div.oc-note', {}, icon('oc-alert'), h('span', { text: 'Las alertas se evalúan en este navegador: solo funcionan mientras Gráficos esté abierto. También puedes crear una alerta con clic derecho sobre el gráfico.' }));
             const indRow = h('label.oc-check', {}, indToggle, h('span', { text: 'Notificar también las alertas de los indicadores (alertcondition / alert)' }));
             body.append(form, info, h('h4.oc-sub', { text: 'Alertas' }), list, indRow, h('h4.oc-sub', { text: 'Historial' }), logEl, h('div.oc-row', {}, permBtn));
 

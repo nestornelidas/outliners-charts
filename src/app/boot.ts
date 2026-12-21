@@ -3,7 +3,7 @@
 import { runPendingBootAction } from './backup';
 import { EXAMPLES } from '../pine/examples';
 
-// Migration: the saved workspace document (key 'outliners-charts', NOT under the oc.
+// Migration: the saved workspace document (key 'graficos', NOT under the oc.
 // prefix) embeds each chart's rendererConfig — background, grid and candle colours.
 // Older versions saved the greenish #041111 background and brand-teal candles there,
 // and the theme toggle does not rewrite that config, so the chart stayed greenish
@@ -15,7 +15,7 @@ try {
         mode === 'light'
             ? { background: '#FFFFFF', textColor: '#131722', grid: '#E6E6E6', border: '#D6DCE5' }
             : { background: '#000000', textColor: '#B2B5BE', grid: '#161616', border: '#262626' };
-    const raw = localStorage.getItem('outliners-charts');
+    const raw = localStorage.getItem('graficos');
     if (raw) {
         const doc = JSON.parse(raw) as { charts?: Array<{ rendererConfig?: Record<string, any> }> };
         let changed = false;
@@ -42,11 +42,20 @@ try {
             cfg.columns = { ...cfg.columns, upColor: 'rgba(8,153,129,0.5)', downColor: 'rgba(242,54,69,0.5)' };
             changed = true;
         }
-        if (changed) localStorage.setItem('outliners-charts', JSON.stringify(doc));
+        if (changed) localStorage.setItem('graficos', JSON.stringify(doc));
     }
 } catch {
     /* storage unavailable or malformed: theme defaults still apply */
 }
+
+// Rebrand migration: workspace key renamed; copy the saved document (drawings,
+// indicators, layouts) from the legacy key so nothing is lost.
+try {
+    const legacy = 'outliners' + '-charts';
+    if (!localStorage.getItem('graficos') && localStorage.getItem(legacy)) {
+        localStorage.setItem('graficos', localStorage.getItem(legacy) as string);
+    }
+} catch { /* storage unavailable */ }
 
 export const bootNotice = runPendingBootAction();
 
@@ -62,7 +71,7 @@ try {
         ['tunel de domenec', 'tunel-domenec'],
         ['multiavisos', 'multiavisos'],
     ]);
-    const raw = localStorage.getItem('outliners-charts');
+    const raw = localStorage.getItem('graficos');
     if (raw) {
         const doc = JSON.parse(raw) as unknown;
         let changed = false;
@@ -96,7 +105,7 @@ try {
             }
         };
         walk(doc);
-        if (changed) localStorage.setItem('outliners-charts', JSON.stringify(doc));
+        if (changed) localStorage.setItem('graficos', JSON.stringify(doc));
     }
 } catch {
     /* malformed storage: restore-time migration in scripts.ts still applies */

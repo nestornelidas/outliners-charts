@@ -1,4 +1,4 @@
-// Visual identity: Outliners dark/light themes (Vela's theme registry), the brand button and
+// Visual identity: Gráficos dark/light themes (Vela's theme registry), the brand button and
 // the theme toggle in the topbar, and the "Acerca de" dialog with versions and attributions.
 import { createTheme, registerTheme } from '@luxalgo/vela';
 import { registerWidgetAction, type WidgetContext } from '@luxalgo/vela/plugin';
@@ -7,9 +7,9 @@ import { workspace, VERSIONS } from './app';
 import { load, save } from './storage';
 
 export type ThemeMode = 'dark' | 'light';
-export const THEME_IDS: Record<ThemeMode, string> = { dark: 'outliners-dark', light: 'outliners-light' };
+export const THEME_IDS: Record<ThemeMode, string> = { dark: 'graficos-dark', light: 'graficos-light' };
 
-/** Outliners brandbook 2025: color palette (dark to light) and the gradient's mint end. */
+/** Gráficos brandbook 2025: color palette (dark to light) and the gradient's mint end. */
 export const BRAND = {
     ink: '#000000',
     ink2: '#0A0A0A',
@@ -57,7 +57,7 @@ export function registerThemes(): void {
     });
     registerTheme({
         id: THEME_IDS.light,
-        label: 'Outliners claro',
+        label: 'Claro',
         theme: createTheme({
             base: 'light',
             accent: BRAND.teal,
@@ -92,7 +92,7 @@ function aboutDialog(ctx: WidgetContext): void {
     const body = document.createElement('div');
     body.className = 'oc-about';
     body.innerHTML = `
-      <div class="oc-about-head"><span class="oc-about-logo"></span><div><b>Outliners Charts</b><small>v${VERSIONS.app} · uso personal, no comercial</small></div></div>
+      <div class="oc-about-head"><span class="oc-about-logo"></span><div><b>Gráficos</b><small>v${VERSIONS.app} · uso personal, no comercial</small></div></div>
       <p>Plataforma personal de análisis técnico. Datos de mercado públicos de Binance, Coinbase y Hyperliquid (sin claves de API).</p>
       <table class="oc-kv">
         <tr><td>Motor de gráficos</td><td>Vela™ ${VERSIONS.vela} (LuxAlgo, Apache-2.0)</td></tr>
@@ -103,7 +103,7 @@ function aboutDialog(ctx: WidgetContext): void {
       <p class="oc-muted">Gráficos con tecnología <a href="https://velacharts.dev" target="_blank" rel="noopener noreferrer">Vela™</a>.
       Pine Script® es una marca de TradingView, Inc.; esta aplicación no está afiliada a TradingView ni a LuxAlgo.
       Las señales de los indicadores de ejemplo son ejemplos técnicos, no recomendaciones de inversión.</p>`;
-    const dlg = new Dialog({ title: 'Acerca de Outliners Charts', content: body, host: ctx.host, closeOnBackdrop: true, onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300) });
+    const dlg = new Dialog({ title: 'Acerca de Gráficos', content: body, host: ctx.host, closeOnBackdrop: true, onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300) });
     dlg.show();
 }
 
@@ -114,7 +114,7 @@ export function registerThemeActions(): void {
         align: 'left',
         order: -1000,
         icon: 'oc-logo',
-        label: 'Outliners Charts',
+        label: 'Gráficos',
         run: (ctx) => aboutDialog(ctx),
     });
     registerWidgetAction({

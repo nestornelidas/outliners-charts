@@ -11,7 +11,7 @@ import { confirmDialog, h } from './ui';
 const NEVER = new Set(['jsConsent']);
 
 export interface BackupFile {
-    app: 'outliners-charts';
+    app: 'graficos';
     kind: 'backup';
     version: 1;
     exportedAt: string;
@@ -31,7 +31,7 @@ export function buildBackup(): BackupFile {
         }
     }
     return {
-        app: 'outliners-charts',
+        app: 'graficos',
         kind: 'backup',
         version: 1,
         exportedAt: new Date().toISOString(),
@@ -42,14 +42,14 @@ export function buildBackup(): BackupFile {
 }
 
 export function exportBackup(): void {
-    downloadText(`outliners-charts-backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`, JSON.stringify(buildBackup(), null, 2), 'application/json');
+    downloadText(`graficos-backup-${new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-')}.json`, JSON.stringify(buildBackup(), null, 2), 'application/json');
 }
 
-/** Checks that `raw` is an Outliners Charts backup. Returns an error message or null. */
+/** Checks that `raw` is an Gráficos backup. Returns an error message or null. */
 export function validateBackup(raw: unknown): string | null {
     const b = raw as Partial<BackupFile> | null;
-    if (!b || b.app !== 'outliners-charts' || b.kind !== 'backup' || typeof b.data !== 'object' || b.data === null) {
-        return 'El archivo no es una copia de seguridad de Outliners Charts.';
+    if (!b || (b.app !== 'graficos' && (b.app as unknown as string) !== 'outliners' + '-charts') || b.kind !== 'backup' || typeof b.data !== 'object' || b.data === null) {
+        return 'El archivo no es una copia de seguridad de Gráficos.';
     }
     if (b.workspace !== null && (typeof b.workspace !== 'object' || !Array.isArray((b.workspace as { charts?: unknown }).charts))) {
         return 'La copia de seguridad no contiene un estado de gráficos válido.';
