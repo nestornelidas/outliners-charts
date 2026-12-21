@@ -89,7 +89,7 @@ export function registerLibraryPanel(): void {
                     btn('Nuevo indicador Pine', { icon: 'oc-plus', text: 'Pine', onClick: () => void editor()?.newDoc('pine') }),
                     btn('Nuevo indicador PineTS (JavaScript)', { icon: 'oc-plus', text: 'JS', onClick: () => void editor()?.newDoc('pinets-js') }),
                     btn('Importar archivos .pine / .js / .json', { text: 'Importar', onClick: () => void importFiles() }),
-                    btn('Exportar toda la biblioteca (.json)', { text: 'Exportar', onClick: () => downloadText(`mis-indicadores-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'outliners-charts', kind: 'library', scripts: lib.exportLibrary() }, null, 2), 'application/json') }),
+                    btn('Exportar toda la biblioteca (.json)', { text: 'Exportar', onClick: () => downloadText(`mis-indicadores-${new Date().toISOString().slice(0, 10)}.json`, JSON.stringify({ app: 'graficos', kind: 'library', scripts: lib.exportLibrary() }, null, 2), 'application/json') }),
                     btn('Volver a agregar los ejemplos que falten', { text: 'Ejemplos', onClick: () => {
                         const n = lib.seedExamples();
                         ctx.toast(n ? `${n} ejemplos restaurados` : 'Ya están todos los ejemplos', 'info');
