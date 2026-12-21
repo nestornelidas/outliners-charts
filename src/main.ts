@@ -7,6 +7,7 @@ import { withThreeDay } from './market/three-day';
 import { withFuturesStream } from './market/binance-futures';
 import { MacroProvider } from './market/macro';
 import { YahooProvider } from './market/yahoo';
+import { FxProvider } from './market/fx';
 import { APP_FORMATTERS } from './app/number-format';
 import { registerHistoryAutoload } from './market/history';
 import { registerLocale } from '@luxalgo/vela/plugin';
@@ -68,11 +69,11 @@ const ws = new VelaWorkspace('#app', {
         binance: () => withThreeDay(withFuturesStream(new BinanceProvider())),
         coinbase: () => withThreeDay(new CoinbaseProvider()),
         hyperliquid: () => withThreeDay(new HyperliquidProvider()),
-        // Official M2 and exchange-rate series, as in TradingView's ECONOMICS:/FX:/FX_IDC:
-        // symbols, downloaded by the local server (server/macro.ts).
+        // Official M2 series (ECONOMICS:) from the local server; FX:/FX_IDC: charts use
+        // real Yahoo forex candles (src/market/fx.ts), macro expressions keep the official series.
         economics: () => new MacroProvider('economics'),
-        fx: () => new MacroProvider('fx'),
-        fx_idc: () => new MacroProvider('fx_idc'),
+        fx: () => new FxProvider('fx'),
+        fx_idc: () => new FxProvider('fx_idc'),
         // Real stocks/indices/futures via Yahoo Finance proxy (server/yahoo.ts, api/yahoo.ts).
         yahoo: () => new YahooProvider(),
     },
