@@ -1,4 +1,4 @@
-# Outliners Charts
+# Gráficos
 
 Plataforma de gráficos personal y gratuita, hecha para uso propio y para un video de YouTube.
 Corre 100 % en tu computadora (sin cuentas, sin servidores propios, sin claves de API) y usa datos
@@ -9,7 +9,7 @@ gráficos de LuxAlgo), **[PineTS](https://github.com/LuxAlgo/PineTS)** (ejecuci�
 JavaScript) y **Monaco** (el editor de VS Code). No es un producto de TradingView ni está afiliada a
 TradingView.
 
-![Outliners Charts](docs/img/pantalla-principal.png)
+![Gráficos](docs/img/pantalla-principal.png)
 
 ## Inicio rápido (Windows)
 
@@ -65,9 +65,7 @@ npm run dev
   PineTS, error real y código) para pegarlo en ChatGPT o Claude. La app no llama a ninguna IA.
 - **Extras**: lista de seguimiento con precios en vivo, alertas de precio locales, Bar Replay,
   probador de estrategias (métricas del motor PineTS), tema oscuro/claro y copia de seguridad.
-- **Identidad de Outliners** (brandbook 2025): logo blanco sobre fondos oscuros (negro en el tema
-  claro), también en la marca de agua del gráfico y en las capturas; paleta verde de la marca,
-  tipografía Montserrat, favicon y pantalla de carga. Los logos están en `public/brand/`.
+- **Identidad neutra**: nombre «Gráficos», icono de velas genérico, tema oscuro/claro.
 
 ¿Prefieres construir tu propia versión desde cero? Usa el prompt para Claude Code de
 **[PROMPT-CLAUDE-CODE.md](PROMPT-CLAUDE-CODE.md)**.
@@ -83,7 +81,7 @@ Licencias: [docs/LICENCIAS.md](docs/LICENCIAS.md)
 2. Cambiar de temporalidad (4h → 1h → 1D) y de activo desde la **Lista de seguimiento**.
 3. **Indicadores** → buscar y agregar varios (RSI, MACD, Bollinger, EMA, VWAP…).
 4. Dibujar una **línea de tendencia** (grupo *Líneas*) y un **Fibonacci**.
-5. **Editor Pine** → *Abrir* → «Outliners Demo · Tendencia y señales» → *Ejecutar*.
+5. **Editor Pine** → *Abrir* → «Demo · Tendencia y señales» → *Ejecutar*.
 6. Pegar un indicador público de TradingView → *Ejecutar*. Si falla, *Adaptar con IA* → pegar el
    prompt en ChatGPT o Claude → pegar la respuesta → *Ejecutar*.
 7. *Guardar* en **Mis indicadores**.
