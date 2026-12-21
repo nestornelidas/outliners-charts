@@ -33,7 +33,18 @@ const future = (ticker: string, name: string): CatalogEntry => ({
     currency: 'USD',
 });
 
+const forex = (pair: string): CatalogEntry => ({
+    ticker: `${pair}=X`,
+    description: `${pair.slice(0, 3)} / ${pair.slice(3)} · forex · Yahoo (puede ir con retraso)`,
+    type: 'forex',
+    currency: pair.slice(3),
+});
+
 export const YAHOO_CATALOG: CatalogEntry[] = [
+    // Forex (también como FX:EURGBP, FX:EURMXN… cualquier par)
+    forex('EURUSD'), forex('EURGBP'), forex('GBPEUR'), forex('EURMXN'), forex('GBPUSD'),
+    forex('USDJPY'), forex('EURJPY'), forex('USDCHF'), forex('AUDUSD'), forex('USDCAD'),
+    forex('NZDUSD'), forex('EURCHF'), forex('GBPJPY'), forex('USDMXN'),
     // Índices
     index('^IBEX', 'IBEX 35', 'EUR'),
     index('^GSPC', 'S&P 500', 'USD'),
@@ -232,7 +243,7 @@ export class YahooProvider implements DataProvider {
             session: '24x7',
             ohlc: true,
             volume: true,
-            mintick: 0.01,
+            mintick: ticker.endsWith('=X') ? 0.00001 : 0.01,
             currency_code: known?.currency,
             timeframes: { finest: '1', default: 'D' },
         };
