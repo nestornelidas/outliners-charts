@@ -100,6 +100,9 @@ function aboutDialog(ctx: WidgetContext): void {
         <tr><td>Puente Vela–PineTS</td><td>vela-pinets ${VERSIONS.velaPinets} (LuxAlgo, AGPL-3.0)</td></tr>
         <tr><td>Editor de código</td><td>Monaco Editor ${VERSIONS.monaco} (Microsoft, MIT)</td></tr>
       </table>
+      <p class="oc-muted">Gráficos con tecnología <a href="https://velacharts.dev" target="_blank" rel="noopener noreferrer">Vela™</a>.
+      Pine Script® es una marca de TradingView, Inc.; esta aplicación no está afiliada a TradingView ni a LuxAlgo.
+      Las señales de los indicadores de ejemplo son ejemplos técnicos, no recomendaciones de inversión.</p>
       <h3 class="oc-compare-title">Gráficos vs TradingView gratis**</h3>
       <table class="oc-compare">
         <thead><tr><th></th><th>Gráficos</th><th>TradingView gratis</th></tr></thead>
@@ -122,10 +125,7 @@ function aboutDialog(ctx: WidgetContext): void {
         </tbody>
       </table>
       <p class="oc-muted">* Solo con la app abierta.<br>
-      ** Comparativa a 22 de diciembre de 2026; TradingView podría modificar las limitaciones de su software en el futuro.</p>
-      <p class="oc-muted">Gráficos con tecnología <a href="https://velacharts.dev" target="_blank" rel="noopener noreferrer">Vela™</a>.
-      Pine Script® es una marca de TradingView, Inc.; esta aplicación no está afiliada a TradingView ni a LuxAlgo.
-      Las señales de los indicadores de ejemplo son ejemplos técnicos, no recomendaciones de inversión.</p>`;
+      ** Comparativa a 22 de diciembre de 2026; TradingView podría modificar las limitaciones de su software en el futuro.</p>`;
     const dlg = new Dialog({ title: 'Acerca de Gráficos', content: body, host: ctx.host, closeOnBackdrop: true, onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300) });
     dlg.show();
 }
