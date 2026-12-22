@@ -126,6 +126,10 @@ export function registerWatchlistPanel(): void {
                         if (store.lists().length <= 1) return ctx.toast('Debe quedar al menos una lista', 'info');
                         if (await confirmDialog(ctx.host, 'Eliminar lista', `¿Eliminar la lista «${store.activeList().name}»?`, 'Eliminar', true)) store.deleteList(store.activeList().id);
                     } }),
+                    btn('Nuevo grupo', { icon: 'oc-plus', onClick: async () => {
+                        const name = await promptDialog(ctx.host, 'Nuevo grupo', 'Nombre del grupo (sector, mercado, moneda…)', 'USA');
+                        if (name) store.createGroup(name);
+                    } }),
                 ),
             );
             const head = h('div.oc-watch-head', {}, h('span', { text: 'Símbolo' }), h('span', { text: 'Último' }), h('span', { text: '24 h' }));
@@ -233,8 +237,14 @@ export function registerWatchlistPanel(): void {
                 rowEls.clear();
                 rows.replaceChildren();
                 const current = normalizeSymbol(ctx.symbol);
-                if (!symbols.length) rows.append(h('div.oc-empty', { text: 'Lista vacía. Agrega símbolos con el buscador.' }));
-                for (const sym of symbols) {
+                const groups = store.groupsOf(list);
+                if (!symbols.length && !groups.length) rows.append(h('div.oc-empty', { text: 'Lista vacía. Agrega símbolos con el buscador.' }));
+                const sorted = (syms: string[]): string[] => {
+                    const out = syms.filter((sym) => symbols.includes(sym));
+                    if (mode === 'manual') return out.sort((a, b) => list.symbols.indexOf(a) - list.symbols.indexOf(b));
+                    return out; // already globally sorted above
+                };
+                const paintRow = (sym: string): void => {
                     const parts = symbolParts(sym);
                     const price = h('span.oc-price', { text: '—' });
                     const chg = h('span.oc-chg');
@@ -245,9 +255,19 @@ export function registerWatchlistPanel(): void {
                         e.stopPropagation();
                         store.toggleFavorite(sym);
                     };
+                    const groupSel = h('select.oc-select.oc-group-sel', { 'aria-label': 'Grupo', title: 'Mover a grupo', 'data-testid': 'watch-group-select' },
+                        h('option', { value: '', text: 'Sin grupo' }),
+                        ...groups.map((g) => h('option', { value: g.id, text: g.name })));
+                    groupSel.value = store.groupOfSymbol(list, sym)?.id ?? '';
+                    groupSel.onclick = (e) => e.stopPropagation();
+                    groupSel.onchange = (e) => {
+                        e.stopPropagation();
+                        store.moveSymbolToGroup(sym, groupSel.value || null);
+                    };
                     const actions = h(
                         'span.oc-row-actions',
                         {},
+                        groups.length ? groupSel : null,
                         mode === 'manual' ? btn('Subir', { text: '↑', onClick: (e) => (e.stopPropagation(), store.moveSymbol(sym, -1)) }) : null,
                         mode === 'manual' ? btn('Bajar', { text: '↓', onClick: (e) => (e.stopPropagation(), store.moveSymbol(sym, 1)) }) : null,
                         btn('Quitar de la lista', { icon: 'oc-trash', onClick: (e) => (e.stopPropagation(), store.removeSymbol(sym)) }),
@@ -268,7 +288,34 @@ export function registerWatchlistPanel(): void {
                     rows.append(row);
                     rowEls.set(sym, { price, chg, dot });
                     paintQuote(sym, quotes.get(sym));
-                }
+                };
+                const paintSection = (title: string, syms: string[], group?: store.WatchGroup): void => {
+                    if (group) {
+                        const head = h('div.oc-watch-group', { 'data-testid': 'watch-group', 'data-group': group.name },
+                            btn(group.collapsed ? 'Ampliar grupo' : 'Compactar grupo', { text: group.collapsed ? '▸' : '▾', cls: 'oc-group-toggle', onClick: () => store.toggleGroup(group.id) }),
+                            h('span.oc-watch-group-name', { text: group.name }),
+                            h('span.oc-muted', { text: String(syms.length) }),
+                            h('span.oc-row-actions.show', {},
+                                btn('Renombrar grupo', { icon: 'oc-edit', onClick: async () => {
+                                    const name = await promptDialog(ctx.host, 'Renombrar grupo', 'Nombre', group.name);
+                                    if (name) store.renameGroup(group.id, name);
+                                } }),
+                                btn('Eliminar grupo', { icon: 'oc-trash', onClick: async () => {
+                                    if (await confirmDialog(ctx.host, 'Eliminar grupo', `¿Eliminar el grupo «${group.name}»? Sus símbolos quedan en la lista, sin grupo.`, 'Eliminar', true)) store.deleteGroup(group.id);
+                                } }),
+                            ),
+                        );
+                        head.querySelector('.oc-watch-group-name')?.addEventListener('click', () => store.toggleGroup(group.id));
+                        rows.append(head);
+                        if (group.collapsed) return;
+                    } else if (groups.length && syms.length) {
+                        rows.append(h('div.oc-watch-group', { 'data-testid': 'watch-group', 'data-group': '' }, h('span.oc-watch-group-name', { text: title }), h('span.oc-muted', { text: String(syms.length) })));
+                    }
+                    if (!syms.length && group) rows.append(h('div.oc-empty', { text: 'Grupo vacío. Mueve símbolos con el selector de grupo de cada fila.' }));
+                    for (const sym of sorted(syms)) paintRow(sym);
+                };
+                for (const g of groups) paintSection(g.name, g.symbols, g);
+                paintSection('Sin grupo', store.ungrouped(list));
                 paintFoot();
             };
 

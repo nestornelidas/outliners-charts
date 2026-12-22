@@ -1041,3 +1041,18 @@ html[data-oc-theme='light'] .vela-widget-topbar [data-action-id='oc.brand'] {
 
 /* Sin marca de agua ni logo en el centro del gráfico (pedido del usuario). */
 .vela-watermark { display: none !important; }
+.oc-watch-group {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    padding: 8px 6px 3px;
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--vela-fg-muted, #8a93ad);
+}
+.oc-watch-group-name { cursor: pointer; }
+.oc-group-toggle { height: 20px; padding: 0 4px; }
+.oc-watch-group .oc-row-actions { margin-left: auto; }
+.oc-group-sel { max-width: 110px; height: 22px; font-size: 11px; }
