@@ -108,7 +108,7 @@ function aboutDialog(ctx: WidgetContext): void {
           <tr><td>Indicadores Domènec integrados</td><td><b>Sí</b></td><td>No</td></tr>
           <tr><td>Gráficos a la vez</td><td><b>Sin límite</b></td><td>1</td></tr>
           <tr><td>Diseños guardados</td><td><b>Sin límite</b></td><td>1</td></tr>
-          <tr><td>Dibujos por gráfico</td><td><b>Sin límite</b></td><td>30</td></tr>
+          <tr><td>Dibujos en total</td><td><b>Sin límite</b></td><td>30</td></tr>
           <tr><td>Listas de seguimiento</td><td><b>Sin límite</b></td><td>1</td></tr>
           <tr><td>Alertas</td><td><b>Sin límite*</b></td><td>3</td></tr>
           <tr><td>Histórico</td><td>Desde 2000</td><td><b>5.000 velas</b></td></tr>
