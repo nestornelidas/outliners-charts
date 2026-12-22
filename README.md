@@ -130,9 +130,6 @@ creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
 - **Fondo oscuro negro puro** y tema claro blanco; el tema se aplica a cada
   gráfico y migra los fondos guardados anteriores (PR #3, #4 y #5).
 - **Velas clásicas** verde/rojo cuando Control Total no las pinta (PR #5).
-- **Renombrado a «Gráficos»**: marca visible y código sin referencias a la marca
-  anterior, logo e icono genéricos de velas y migración del workspace guardado
-  sin perder dibujos ni ajustes (PR #16).
 
 ### Datos: Yahoo Finance y forex
 - **Fuente Yahoo Finance** para acciones, índices y materias primas
