@@ -45,6 +45,10 @@ npm run dev
   (En vivo / Retrasado / Sin conexión) y reconexión automática. Al llegar a la vela más antigua se
   carga más historial solo (hasta 20 000 velas), y el botón de rango «Todo» muestra todo el
   historial disponible.
+- **Acciones, índices, futuros y forex de Yahoo Finance** (`YAHOO:SAN.MC`, `FX:EURGBP`…): el
+  buscador principal, el de comparar y el de listas encuentran valores reales al teclear
+  (UUUU, CASH.MC, por nombre de empresa…), no solo un catálogo fijo. Sin claves ni cookies
+  de seguimiento.
 - **Datos macro oficiales sin claves**: el M2 de 21 economías (`ECONOMICS:USM2`, `ECONOMICS:CNM2`…)
   y tipos de cambio diarios (`FX:EURUSD`, `FX_IDC:CADUSD`…), con operaciones como
   `ECONOMICS:EUM2*FX:EURUSD`. Los scripts de **M2 global** de TradingView (por ejemplo, el de
@@ -109,7 +113,7 @@ y luego `set PW_CHANNEL=chromium` antes de `npm run test:e2e`.
 Este repositorio es un fork de
 [outlinersclub-cpu/outliners-charts](https://github.com/outlinersclub-cpu/outliners-charts),
 creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
-(PR #1 a #21; el #10 no se fusionó y quedó superado por el #11):
+(PR #1 a #22; el #10 no se fusionó y quedó superado por el #11):
 
 > **Regla de mantenimiento:** cada actualización que se fusione debe añadir aquí
 > su novedad, en esta misma sección, antes de darse por publicada.
@@ -169,6 +173,13 @@ creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
   desde el logo «Gráficos» de la esquina superior izquierda), con valores
   centrados, ganador en negrita y notas al pie con la fecha de la comparativa
   (PR #18), situada al final del diálogo (PR #19).
+
+- **Buscador con valores reales de Yahoo al teclear**: el buscador principal,
+  el de comparar y el de listas buscan en Yahoo Finance además del catálogo
+  fijo, así aparecen valores como UUUU (EE. UU.) o CASH.MC (Madrid) y también
+  por nombre de empresa; si Yahoo no responde, queda el catálogo. Un código
+  mal escrito (p. ej. «EURMEX» por EUR/MXN) no devuelve nada: el buscador no
+  corrige lo tecleado (PR #22).
 
 ### Registro de novedades
 - Esta sección «Cambios desde el fork original» en el README, con la regla de
