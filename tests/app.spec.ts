@@ -684,6 +684,32 @@ test('30 · lista de seguimiento: precios en vivo, agregar y quitar', async ({ a
     await expect(fil).toHaveCount(0);
 });
 
+test('30b · lista de seguimiento: busca en todas las fuentes (FX y Yahoo) y persiste', async ({ app }) => {
+    const { page } = app;
+    await openPanel(page, 'Lista de seguimiento');
+    // A saved list from before must survive untouched.
+    await expect(page.locator('[data-testid="watch-row"][data-symbol="BINANCE:BTCUSDT"]')).toBeVisible();
+    await page.fill('[data-testid="watch-add"]', 'EURGBP');
+    await page.locator('.oc-suggest-item[data-symbol="FX:EURGBP"]').first().click();
+    const fx = page.locator('[data-testid="watch-row"][data-symbol="FX:EURGBP"]');
+    await expect(fx).toBeVisible();
+    await expect(fx).toContainText(/0,\d{4}/, { timeout: 30_000 });
+    await page.fill('[data-testid="watch-add"]', 'SAN.MC');
+    await page.locator('.oc-suggest-item[data-symbol="YAHOO:SAN.MC"]').first().click();
+    const san = page.locator('[data-testid="watch-row"][data-symbol="YAHOO:SAN.MC"]');
+    await expect(san).toBeVisible();
+    await expect(san).toContainText(/\d+,\d{2}/, { timeout: 30_000 });
+    await page.reload();
+    await waitReady(page);
+    // The panel restores closed; its toggle may still read active, so click it open.
+    if (!(await page.locator('[data-testid="watch-add"]').isVisible())) {
+        await page.locator('button[aria-label="Lista de seguimiento"]').click();
+    }
+    await expect(page.locator('[data-testid="watch-row"][data-symbol="FX:EURGBP"]')).toBeVisible();
+    await expect(page.locator('[data-testid="watch-row"][data-symbol="YAHOO:SAN.MC"]')).toBeVisible();
+    await expect(page.locator('[data-testid="watch-row"][data-symbol="BINANCE:BTCUSDT"]')).toBeVisible();
+});
+
 test('31 · multi-gráfico (2 paneles) con sincronización de símbolo', async ({ app }) => {
     const { page } = app;
     await page.evaluate(() => window.__ws.setLayout('2h'));
