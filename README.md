@@ -104,6 +104,85 @@ EMA y RSI se comparan con una implementación independiente, y el M2 de EE. UU. 
 El informe queda en `tests/.report/index.html`. Sin Chrome instalado: `npx playwright install chromium`
 y luego `set PW_CHANNEL=chromium` antes de `npm run test:e2e`.
 
+## Cambios desde el fork original
+
+Este repositorio es un fork de
+[outlinersclub-cpu/outliners-charts](https://github.com/outlinersclub-cpu/outliners-charts),
+creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
+(PR #1 a #21; el #10 no se fusionó y quedó superado por el #11):
+
+> **Regla de mantenimiento:** cada actualización que se fusione debe añadir aquí
+> su novedad, en esta misma sección, antes de darse por publicada.
+>
+> **Nombre de este fichero:** «README» puede no ser el más apropiado para el
+> registro de novedades. Alternativas propuestas, pendientes de decisión de
+> Alexandre: `NOVEDADES.md` (recomendado: claro y en español, como la app),
+> `CHANGELOG.md` (el estándar habitual en GitHub) o `HISTORIAL.md`. Hasta que
+> se decida, las novedades viven en esta sección del README.
+
+### Indicadores Domènec
+- **Túnel Domènec completo, Multiavisos y Control Total** en categoría propia, con
+  despliegue en Vercel y función serverless para datos macro (PR #1).
+- Control Total pinta las velas (`plotcandle` con `force_overlay`) en vez de teñir
+  solo la columna o quedar tapado por las velas principales (PR #2 y #9).
+- Control Total definitivo: **port fiel** de la implementación del proyecto anterior
+  de Alexandre, sin cambiar lógica ni colores — Williams %R periodo 40 y ADX
+  periodo 7 (PR #11), con reseteo de los inputs guardados al migrar de versión
+  para que un ADX antiguo no pise el original (PR #12). Las versiones intermedias
+  reconstruidas (PR #7 y #8) quedaron sustituidas por este port.
+- Migración automática de los scripts Domènec guardados en el navegador a la
+  versión incluida en la app (PR #8).
+
+### Búsqueda y apariencia
+- **Buscador insensible a tildes**: «tunel» encuentra «Túnel Domènec» (PR #2).
+- **Sin marca de agua** ni logo central sobre el gráfico (PR #2).
+- **Fondo oscuro negro puro** y tema claro blanco; el tema se aplica a cada
+  gráfico y migra los fondos guardados anteriores (PR #3, #4 y #5).
+- **Velas clásicas** verde/rojo cuando Control Total no las pinta (PR #5).
+
+### Datos: Yahoo Finance y forex
+- **Fuente Yahoo Finance** para acciones, índices y materias primas
+  (`YAHOO:SAN.MC`, `YAHOO:^IBEX`, `YAHOO:GC=F`…) vía proxy `/api/yahoo` con
+  caché (PR #3), con cookie/crumb, reintentos y errores visibles en pantalla en
+  vez de gráfico vacío (PR #4 y #5), y corrección del empaquetado de las
+  funciones serverless en Vercel (PR #6).
+- **Pares forex arbitrarios vía Yahoo** (`FX:EURGBP`, `FX:EURMXN`…), sustituyendo
+  la fuente oficial diaria que agotaba el tiempo en Vercel (PR #14).
+- **Velas diarias forex con cuerpo real**, agregadas desde el intradía de 60
+  minutos de Yahoo, porque su vela diaria es tipo fixing (apertura ≈ cierre)
+  (PR #15).
+
+### Dibujos y listas de seguimiento
+- **Dibujos por símbolo**: líneas, Fibonacci y cotas son de cada valor y no se
+  comparten entre valores; reaparecen al volver al símbolo y tras recargar
+  (PR #13). Los indicadores sí pueden mantenerse para todos.
+- **Buscador de listas en todas las fuentes** — Binance, Coinbase, Hyperliquid,
+  Yahoo, FX y macro —, no solo en las de cripto, con cotización de las filas
+  Yahoo/FX (PR #17).
+- **Subgrupos desplegables dentro de cada lista**, con nombre libre (sectores,
+  mercados, monedas…): crear, renombrar y borrar grupo, ampliar/compactar y
+  mover tickers entre grupos; borrar un grupo no borra símbolos y las listas
+  anteriores se migran sin perder nada (PR #20).
+
+### Comparativa en «Acerca de»
+- Tabla **Gráficos vs TradingView gratis** en el diálogo «Acerca de» (se abre
+  desde el logo «Gráficos» de la esquina superior izquierda), con valores
+  centrados, ganador en negrita y notas al pie con la fecha de la comparativa
+  (PR #18), situada al final del diálogo (PR #19).
+
+### Registro de novedades
+- Esta sección «Cambios desde el fork original» en el README, con la regla de
+  actualizarla en cada actualización y las alternativas de nombre propuestas
+  (`NOVEDADES.md`, `CHANGELOG.md`, `HISTORIAL.md`) (PR #21).
+
+## Licencia y atribución
+
+Proyecto original: [outlinersclub-cpu/outliners-charts](https://github.com/outlinersclub-cpu/outliners-charts).
+Este fork se distribuye bajo la misma licencia **GNU AGPL-3.0** del proyecto
+original; el texto completo está en [LICENSE](LICENSE) y el detalle de
+atribuciones en [docs/LICENCIAS.md](docs/LICENCIAS.md). Si modificas la app y la
+ofreces online a otros, la AGPL obliga a publicar el código fuente modificado.
+
 ## Aviso
 
 Herramienta personal y educativa. Las señales de los indicadores de ejemplo son ejemplos de
