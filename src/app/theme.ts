@@ -117,6 +117,7 @@ function aboutDialog(ctx: WidgetContext): void {
           <tr><td>Pine Script</td><td>Parcial</td><td><b>Completo</b></td></tr>
           <tr><td>Cuenta / sincronización</td><td>No</td><td><b>Sí</b></td></tr>
           <tr><td>Screeners y noticias</td><td>No</td><td><b>Sí</b></td></tr>
+          <tr><td>Uso continuado</td><td><b>Sin límite</b></td><td>Con límite de tiempo</td></tr>
         </tbody>
       </table>
       <p class="oc-muted">* Solo con la app abierta.<br>
