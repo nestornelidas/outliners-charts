@@ -114,6 +114,7 @@ function aboutDialog(ctx: WidgetContext): void {
           <tr><td>Histórico</td><td>Desde 2000</td><td><b>5.000 velas</b></td></tr>
           <tr><td>Datos .MC</td><td><b>Aprox. 1 min</b></td><td>Retraso 15 min</td></tr>
           <tr><td>Publicidad</td><td><b>No</b></td><td>Sí</td></tr>
+          <tr><td>Cookies de seguimiento</td><td><b>No</b></td><td>Sí</td></tr>
           <tr><td>Pine Script</td><td>Parcial</td><td><b>Completo</b></td></tr>
           <tr><td>Cuenta / sincronización</td><td>No</td><td><b>Sí</b></td></tr>
           <tr><td>Screeners y noticias</td><td>No</td><td><b>Sí</b></td></tr>
