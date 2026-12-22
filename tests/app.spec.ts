@@ -710,6 +710,47 @@ test('30b · lista de seguimiento: busca en todas las fuentes (FX y Yahoo) y per
     await expect(page.locator('[data-testid="watch-row"][data-symbol="BINANCE:BTCUSDT"]')).toBeVisible();
 });
 
+test('30c · lista de seguimiento: subgrupos desplegables sin perder símbolos', async ({ app }) => {
+    const { page } = app;
+    app.allowErrors(/ERR_TUNNEL_CONNECTION_FAILED|tunnel via proxy/);
+    // Seed a pre-groups save: migration must keep every symbol, favorite and order.
+    await page.evaluate(() => localStorage.setItem('oc.watchlists', JSON.stringify({
+        lists: [{ id: 'l1', name: 'Mi lista', symbols: ['BINANCE:BTCUSDT', 'BINANCE:ETHUSDT', 'FX:EURGBP'] }],
+        activeId: 'l1', favorites: ['BINANCE:ETHUSDT'], sort: 'manual',
+    })));
+    await page.reload();
+    await waitReady(page);
+    if (!(await page.locator('[data-testid="watch-add"]').isVisible())) await page.locator('button[aria-label="Lista de seguimiento"]').click();
+    await expect(page.locator('[data-testid="watch-row"]')).toHaveCount(3);
+    await page.locator('button[aria-label="Nuevo grupo"]').click();
+    await page.fill('[data-testid="prompt-input"]', 'USA');
+    await page.click('[data-testid="prompt-ok"]');
+    await expect(page.locator('[data-testid="watch-group"][data-group="USA"]')).toBeVisible();
+    const btc = page.locator('[data-testid="watch-row"][data-symbol="BINANCE:BTCUSDT"]');
+    await btc.hover();
+    await btc.locator('[data-testid="watch-group-select"]').selectOption({ label: 'USA' });
+    await expect(page.locator('[data-testid="watch-group"][data-group=""]')).toContainText('Sin grupo');
+    // Collapse hides its tickers; expanding brings them back.
+    await page.locator('[data-testid="watch-group"][data-group="USA"] button[aria-label="Compactar grupo"]').click();
+    await expect(btc).toHaveCount(0);
+    await page.locator('[data-testid="watch-group"][data-group="USA"] button[aria-label="Ampliar grupo"]').click();
+    await expect(btc).toBeVisible();
+    // Rename + persistence across reload.
+    await page.locator('[data-testid="watch-group"][data-group="USA"] button[aria-label="Renombrar grupo"]').click();
+    await page.fill('[data-testid="prompt-input"]', 'CRYPTO');
+    await page.click('[data-testid="prompt-ok"]');
+    await page.reload();
+    await waitReady(page);
+    if (!(await page.locator('[data-testid="watch-add"]').isVisible())) await page.locator('button[aria-label="Lista de seguimiento"]').click();
+    await expect(page.locator('[data-testid="watch-group"][data-group="CRYPTO"]')).toBeVisible();
+    await expect(page.locator('[data-testid="watch-row"]')).toHaveCount(3);
+    // Deleting the group keeps its tickers, ungrouped.
+    await page.locator('[data-testid="watch-group"][data-group="CRYPTO"] button[aria-label="Eliminar grupo"]').click();
+    await page.locator('button', { hasText: 'Eliminar' }).last().click();
+    await expect(page.locator('[data-testid="watch-group"]')).toHaveCount(0);
+    await expect(page.locator('[data-testid="watch-row"]')).toHaveCount(3);
+});
+
 test('31 · multi-gráfico (2 paneles) con sincronización de símbolo', async ({ app }) => {
     const { page } = app;
     await page.evaluate(() => window.__ws.setLayout('2h'));

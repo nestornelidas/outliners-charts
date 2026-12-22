@@ -2,10 +2,20 @@
 import { Emitter, load, save, uid } from '../app/storage';
 import { normalizeSymbol } from '../market/feed';
 
+export interface WatchGroup {
+    id: string;
+    name: string;
+    collapsed: boolean;
+    /** Subset of the list symbols; a symbol lives in at most one group. */
+    symbols: string[];
+}
+
 export interface WatchList {
     id: string;
     name: string;
     symbols: string[];
+    /** Optional sections (sectors, markets, currencies…); absent in old saves. */
+    groups?: WatchGroup[];
 }
 
 export type SortMode = 'manual' | 'name' | 'change' | 'price';
@@ -54,6 +64,7 @@ function get(): State {
         state = s && Array.isArray(s.lists) && s.lists.length ? s : DEFAULTS();
         state.favorites ??= [];
         state.sort ??= 'manual';
+        for (const l of state.lists) normalizeGroups(l);
         if (!state.lists.some((l) => l.id === state!.activeId)) state.activeId = state.lists[0]!.id;
     }
     return state;
@@ -64,7 +75,22 @@ function commit(): void {
     watchChanged.emit();
 }
 
+/** Keep groups a clean partition subset: drop unknown/duplicate symbols. */
+function normalizeGroups(l: WatchList): void {
+    if (!Array.isArray(l.groups)) { l.groups = []; return; }
+    const seen = new Set<string>();
+    l.groups = l.groups.filter((g) => g && typeof g.name === 'string').map((g) => ({
+        id: typeof g.id === 'string' && g.id ? g.id : uid('g'),
+        name: g.name,
+        collapsed: !!g.collapsed,
+        symbols: (Array.isArray(g.symbols) ? g.symbols : []).filter((sym) => l.symbols.includes(sym) && !seen.has(sym) && (seen.add(sym), true)),
+    }));
+}
+
 export const lists = (): WatchList[] => get().lists;
+export const groupsOf = (list: WatchList): WatchGroup[] => list.groups ?? [];
+export const groupOfSymbol = (list: WatchList, symbol: string): WatchGroup | undefined => groupsOf(list).find((g) => g.symbols.includes(symbol));
+export const ungrouped = (list: WatchList): string[] => list.symbols.filter((s) => !groupOfSymbol(list, s));
 export const activeList = (): WatchList => get().lists.find((l) => l.id === get().activeId) ?? get().lists[0]!;
 export const sortMode = (): SortMode => get().sort;
 export const favorites = (): Set<string> => new Set(get().favorites);
@@ -100,6 +126,7 @@ export function removeSymbol(symbol: string, listId = activeList().id): void {
     const l = get().lists.find((x) => x.id === listId);
     if (!l) return;
     l.symbols = l.symbols.filter((s) => s !== symbol);
+    for (const g of groupsOf(l)) g.symbols = g.symbols.filter((s) => s !== symbol);
     commit();
 }
 
@@ -122,7 +149,7 @@ export function toggleFavorite(symbol: string): void {
 }
 
 export function createList(name: string): WatchList {
-    const l = { id: uid('w'), name, symbols: [] };
+    const l: WatchList = { id: uid('w'), name, symbols: [], groups: [] };
     get().lists.push(l);
     get().activeId = l.id;
     commit();
@@ -143,12 +170,55 @@ export function deleteList(id: string): void {
     commit();
 }
 
+export function createGroup(name: string, listId = activeList().id): WatchGroup | null {
+    const l = get().lists.find((x) => x.id === listId);
+    if (!l || !name.trim()) return null;
+    const g: WatchGroup = { id: uid('g'), name: name.trim(), collapsed: false, symbols: [] };
+    (l.groups ??= []).push(g);
+    commit();
+    return g;
+}
+
+export function renameGroup(groupId: string, name: string, listId = activeList().id): void {
+    const g = groupsOf(get().lists.find((x) => x.id === listId) ?? activeList()).find((x) => x.id === groupId);
+    if (!g || !name.trim()) return;
+    g.name = name.trim();
+    commit();
+}
+
+/** Deleting a group never deletes tickers: they fall back to ungrouped. */
+export function deleteGroup(groupId: string, listId = activeList().id): void {
+    const l = get().lists.find((x) => x.id === listId);
+    if (!l) return;
+    l.groups = groupsOf(l).filter((g) => g.id !== groupId);
+    commit();
+}
+
+export function toggleGroup(groupId: string, listId = activeList().id): void {
+    const l = get().lists.find((x) => x.id === listId);
+    const g = l ? groupsOf(l).find((x) => x.id === groupId) : undefined;
+    if (!g) return;
+    g.collapsed = !g.collapsed;
+    commit();
+}
+
+/** Move a ticker into a group, or out of every group when groupId is null. */
+export function moveSymbolToGroup(symbol: string, groupId: string | null, listId = activeList().id): void {
+    const l = get().lists.find((x) => x.id === listId);
+    if (!l || !l.symbols.includes(symbol)) return;
+    for (const g of groupsOf(l)) g.symbols = g.symbols.filter((s) => s !== symbol);
+    const target = groupId ? groupsOf(l).find((g) => g.id === groupId) : undefined;
+    if (target) target.symbols.push(symbol);
+    commit();
+}
+
 /** Backup support. */
 export const exportWatchlists = (): State => JSON.parse(JSON.stringify(get())) as State;
 export function importWatchlists(raw: unknown): boolean {
     const s = raw as State | null;
     if (!s || !Array.isArray(s.lists) || !s.lists.every((l) => l && typeof l.name === 'string' && Array.isArray(l.symbols))) return false;
     state = { lists: s.lists, activeId: s.activeId, favorites: Array.isArray(s.favorites) ? s.favorites : [], sort: s.sort ?? 'manual' };
+    for (const l of state.lists) normalizeGroups(l);
     commit();
     return true;
 }
