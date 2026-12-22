@@ -13,35 +13,69 @@ export function formatPrice(p: number): string {
 }
 
 export function symbolParts(symbol: string): { name: string; venue: string } {
-    const p = parseSymbol(symbol);
+    const prefix = symbol.slice(0, symbol.indexOf(':')).toUpperCase();
     const ticker = symbol.slice(symbol.indexOf(':') + 1);
     const label = store.labelOf(symbol);
-    if (!p) return { name: ticker, venue: '' };
-    switch (p.source) {
-        case 'binance':
-            return { name: ticker, venue: 'Binance' };
-        case 'binance-futures':
-            return { name: ticker.replace(/\.P$/i, ''), venue: 'Binance Perp' };
-        case 'coinbase':
+    switch (prefix) {
+        case 'BINANCE':
+            return ticker.toUpperCase().endsWith('.P')
+                ? { name: ticker.replace(/\.P$/i, ''), venue: 'Binance Perp' }
+                : { name: ticker, venue: 'Binance' };
+        case 'COINBASE':
             return { name: ticker, venue: 'Coinbase' };
+        case 'HYPERLIQUID': {
+            const p = parseSymbol(symbol);
+            return p?.dex ? { name: label ?? ticker.split(':')[1] ?? ticker, venue: `Hyperliquid HIP-3 · ${ticker}` } : { name: ticker, venue: 'Hyperliquid Perp' };
+        }
+        case 'YAHOO':
+            return { name: ticker, venue: 'Yahoo Finance' };
+        case 'FX':
+        case 'FX_IDC':
+            return { name: ticker, venue: 'Divisas · Yahoo' };
+        case 'ECONOMICS':
+            return { name: ticker, venue: 'Macro · oficial' };
         default:
-            return p.dex ? { name: label ?? ticker.split(':')[1] ?? ticker, venue: `Hyperliquid HIP-3 · ${ticker}` } : { name: ticker, venue: 'Hyperliquid Perp' };
+            return { name: ticker || symbol, venue: prefix };
     }
 }
 
 interface Suggestion {
     symbol: string;
+    ticker: string;
+    description: string;
     text: string;
 }
 
+/** Accent/case-insensitive haystack, like the main symbol search («tunel» finds «Túnel»). */
+const fold = (t: string): string => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+
 let index: Suggestion[] | null = null;
+let indexKey = '';
+/**
+ * Every registered provider's catalog — the same sources as the main symbol
+ * search (Binance, Coinbase, Hyperliquid, Yahoo stocks/indices/futures,
+ * FX/FX_IDC forex, Economics macro), not just the original crypto ones.
+ * Rebuilt when a provider's eager index lands, so a search typed before
+ * registration finished still finds the late sources.
+ */
 function symbolIndex(ctx: WidgetContext): Suggestion[] {
-    if (index && index.length) return index;
+    const providers = ctx.chart.data.providers();
+    const key = providers.map((p) => `${p.name}:${ctx.chart.data.symbols(p.name).length}`).join('|');
+    if (index && key === indexKey) return index;
     const out: Suggestion[] = [];
-    for (const [provider, prefix] of [['binance', 'BINANCE'], ['coinbase', 'COINBASE'], ['hyperliquid', 'HYPERLIQUID']] as const) {
-        for (const d of ctx.chart.data.symbols(provider)) out.push({ symbol: `${prefix}:${d.ticker}`, text: `${d.ticker} ${d.description ?? ''} ${prefix}`.toLowerCase() });
+    const seen = new Set<string>();
+    for (const provider of providers) {
+        const prefix = provider.name.toUpperCase();
+        for (const d of ctx.chart.data.symbols(provider.name)) {
+            const symbol = `${prefix}:${d.ticker}`;
+            if (seen.has(symbol)) continue;
+            seen.add(symbol);
+            const description = d.description ?? '';
+            out.push({ symbol, ticker: d.ticker, description, text: fold(`${symbol} ${d.ticker} ${description} ${provider.displayName ?? prefix}`) });
+        }
     }
     index = out;
+    indexKey = key;
     return out;
 }
 
@@ -66,7 +100,7 @@ export function registerWatchlistPanel(): void {
             listSel.addEventListener('change', () => store.setActive(listSel.value));
             header.slot.append(listSel);
 
-            const addInput = h('input.oc-input', { type: 'search', placeholder: 'Agregar símbolo (BTC, ETH, GOLD…)', 'aria-label': 'Agregar símbolo', 'data-testid': 'watch-add' });
+            const addInput = h('input.oc-input', { type: 'search', placeholder: 'Agregar símbolo (BTC, SAN.MC, EURGBP, oro…)', 'aria-label': 'Agregar símbolo', 'data-testid': 'watch-add' });
             const suggest = h('div.oc-suggest', { role: 'listbox' });
             const sortSel = h('select.oc-select', { 'aria-label': 'Ordenar' });
             for (const [v, t] of [['manual', 'Orden manual'], ['name', 'Nombre'], ['change', '% cambio'], ['price', 'Precio']] as const) sortSel.append(h('option', { value: v, text: t }));
@@ -106,26 +140,52 @@ export function registerWatchlistPanel(): void {
                 addInput.value = '';
                 suggest.replaceChildren();
             };
-            addInput.addEventListener('input', () => {
-                const q = addInput.value.trim().toLowerCase();
+            const paintSuggestions = (): void => {
+                const q = fold(addInput.value.trim());
                 suggest.replaceChildren();
                 if (q.length < 2) return;
+                const rank = (s: Suggestion): number => {
+                    const ticker = fold(s.ticker);
+                    if (ticker === q || fold(s.symbol) === q) return 0;
+                    if (ticker.startsWith(q)) return 1;
+                    if (fold(s.symbol).startsWith(q)) return 2;
+                    return 3;
+                };
                 const found = symbolIndex(ctx)
                     .filter((s) => s.text.includes(q))
-                    .sort((a, b) => Number(!a.text.startsWith(q)) - Number(!b.text.startsWith(q)) || a.text.length - b.text.length)
+                    .sort((a, b) => rank(a) - rank(b) || a.ticker.length - b.ticker.length || a.symbol.localeCompare(b.symbol))
                     .slice(0, 30);
                 for (const s of found) {
                     const parts = symbolParts(s.symbol);
-                    const item = h('button.oc-suggest-item', { type: 'button', role: 'option' }, h('b', { text: parts.name }), h('span.oc-muted', { text: parts.venue }));
+                    const item = h(
+                        'button.oc-suggest-item',
+                        { type: 'button', role: 'option', 'data-symbol': s.symbol },
+                        h('b', { text: parts.name }),
+                        h('span.oc-muted', { text: s.description ? `${parts.venue} · ${s.description}` : parts.venue }),
+                    );
                     item.onclick = () => pickSuggestion(s.symbol);
                     suggest.append(item);
+                }
+            };
+            let readyHooked = false;
+            addInput.addEventListener('input', () => {
+                paintSuggestions();
+                // Provider catalogs load eagerly but asynchronously: refresh an
+                // already-typed search once every source has landed. (Not in
+                // mount: there is no active cell yet then.)
+                if (!readyHooked) {
+                    readyHooked = true;
+                    void ctx.chart.data.ready().then(() => {
+                        index = null;
+                        paintSuggestions();
+                    });
                 }
             });
             addInput.addEventListener('keydown', (e) => {
                 if (e.key === 'Enter') {
                     const first = suggest.querySelector<HTMLButtonElement>('.oc-suggest-item');
                     if (first) first.click();
-                    else if (/^[A-Za-z]+:.+/.test(addInput.value.trim())) pickSuggestion(normalizeSymbol(addInput.value));
+                    else if (/^[A-Za-z][A-Za-z0-9_]*:.+/.test(addInput.value.trim())) pickSuggestion(normalizeSymbol(addInput.value));
                 } else if (e.key === 'Escape') suggest.replaceChildren();
             });
 
@@ -219,8 +279,8 @@ export function registerWatchlistPanel(): void {
                     h(
                         'div.oc-sources',
                         {},
-                        ...(['binance', 'binance-futures', 'coinbase', 'hyperliquid'] as const).map((id) =>
-                            h(`span.oc-src.${st[id]}`, { title: `${id}: ${label[st[id]]}` }, h('span.oc-dot'), h('span', { text: { binance: 'Binance', 'binance-futures': 'Binance Perp', coinbase: 'Coinbase', hyperliquid: 'Hyperliquid' }[id] })),
+                        ...(['binance', 'binance-futures', 'coinbase', 'hyperliquid', 'yahoo'] as const).map((id) =>
+                            h(`span.oc-src.${st[id]}`, { title: `${id}: ${label[st[id]]}` }, h('span.oc-dot'), h('span', { text: { binance: 'Binance', 'binance-futures': 'Binance Perp', coinbase: 'Coinbase', hyperliquid: 'Hyperliquid', yahoo: 'Yahoo/FX' }[id] })),
                         ),
                     ),
                 );

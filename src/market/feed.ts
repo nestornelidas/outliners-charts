@@ -1,7 +1,8 @@
 // Real-time quotes for the watchlist and the price alerts, straight from the exchanges' public
 // endpoints (no API keys): Binance spot and USDⓈ-M futures (WebSocket miniTicker streams),
-// Coinbase Exchange (WebSocket ticker channel) and Hyperliquid (REST `metaAndAssetCtxs`
-// polling, one request per dex in use). Each source reconnects with exponential backoff.
+// Coinbase Exchange (WebSocket ticker channel), Hyperliquid (REST `metaAndAssetCtxs`
+// polling, one request per dex in use) and Yahoo Finance for stocks/indices/futures
+// and forex (YAHOO:/FX:/FX_IDC:, polled through /api/yahoo; may be delayed).
 import { Emitter } from '../app/storage';
 
 export interface Quote {
@@ -12,13 +13,13 @@ export interface Quote {
     time: number;
 }
 
-export type SourceId = 'binance' | 'binance-futures' | 'coinbase' | 'hyperliquid';
+export type SourceId = 'binance' | 'binance-futures' | 'coinbase' | 'hyperliquid' | 'yahoo';
 export type SourceState = 'idle' | 'connecting' | 'live' | 'error';
 
 export const quotes = new Map<string, Quote>();
 export const quoteChanged = new Emitter<Quote>();
 export const sourceChanged = new Emitter<void>();
-const states: Record<SourceId, SourceState> = { binance: 'idle', 'binance-futures': 'idle', coinbase: 'idle', hyperliquid: 'idle' };
+const states: Record<SourceId, SourceState> = { binance: 'idle', 'binance-futures': 'idle', coinbase: 'idle', hyperliquid: 'idle', yahoo: 'idle' };
 export const sourceStates = (): Readonly<Record<SourceId, SourceState>> => states;
 
 function setState(id: SourceId, s: SourceState): void {
@@ -36,16 +37,17 @@ interface Parsed {
 
 /** One spelling per symbol: upper-case provider prefix, ticker as the provider writes it. */
 export function normalizeSymbol(symbol: string): string {
-    const m = /^([A-Za-z]+):(.+)$/.exec(symbol.trim());
+    const m = /^([A-Za-z][A-Za-z0-9_]*):(.+)$/.exec(symbol.trim());
     if (!m) return symbol.trim();
     const provider = m[1]!.toUpperCase();
     const ticker = provider === 'HYPERLIQUID' ? m[2]! : m[2]!.toUpperCase();
     return `${provider}:${ticker}`;
 }
 
-/** `BINANCE:BTCUSDT`, `BINANCE:BTCUSDT.P`, `COINBASE:BTC-USD`, `HYPERLIQUID:HYPE`, `HYPERLIQUID:xyz:GOLD`. */
+/** `BINANCE:BTCUSDT`, `BINANCE:BTCUSDT.P`, `COINBASE:BTC-USD`, `HYPERLIQUID:HYPE`,
+ * `HYPERLIQUID:xyz:GOLD`, `YAHOO:SAN.MC`, `FX:EURGBP`, `FX_IDC:EURMXN`. */
 export function parseSymbol(symbol: string): Parsed | null {
-    const m = /^([A-Za-z]+):(.+)$/.exec(symbol.trim());
+    const m = /^([A-Za-z][A-Za-z0-9_]*):(.+)$/.exec(symbol.trim());
     if (!m) return null;
     const provider = m[1]!.toLowerCase();
     const ticker = m[2]!;
@@ -57,6 +59,12 @@ export function parseSymbol(symbol: string): Parsed | null {
         if (ticker.includes('/')) return null; // spot pairs: not polled
         const dex = ticker.includes(':') ? ticker.split(':')[0]! : '';
         return { source: 'hyperliquid', key: ticker, dex };
+    }
+    if (provider === 'yahoo') return { source: 'yahoo', key: ticker.toUpperCase() };
+    if (provider === 'fx' || provider === 'fx_idc') {
+        const pair = ticker.toUpperCase().replace(/[\s/_-]/g, '').replace(/MEX$/, 'MXN');
+        if (!/^[A-Z]{6}$/.test(pair)) return null;
+        return { source: 'yahoo', key: `${pair}=X` };
     }
     return null;
 }
@@ -270,6 +278,63 @@ class HyperliquidSource {
     }
 }
 
+
+// ── Yahoo Finance (REST polling: stocks, indices, futures, forex) ────────────────────
+
+class YahooSource {
+    private wanted = new Map<string, Set<string>>(); // Yahoo ticker → app symbols
+    private timer = 0;
+    private running = false;
+    private generation = 0;
+
+    setSymbols(entries: Array<[string, string]>): void {
+        const next = new Map<string, Set<string>>();
+        for (const [key, symbol] of entries) {
+            if (!next.has(key)) next.set(key, new Set());
+            next.get(key)!.add(symbol);
+        }
+        const changed = [...next.keys()].sort().join() !== [...this.wanted.keys()].sort().join();
+        this.wanted = next;
+        if (next.size === 0) {
+            window.clearTimeout(this.timer);
+            this.running = false;
+            this.generation++;
+            setState('yahoo', 'idle');
+        } else if (!this.running || changed) {
+            window.clearTimeout(this.timer);
+            this.running = true;
+            setState('yahoo', 'connecting');
+            void this.poll(++this.generation);
+        }
+    }
+
+    private async poll(generation: number): Promise<void> {
+        if (!this.running || generation !== this.generation) return;
+        let ok = 0;
+        await Promise.all(
+            [...this.wanted].map(async ([ticker, symbols]) => {
+                try {
+                    const q = new URLSearchParams({ symbol: ticker, interval: '1d', range: '5d' });
+                    const res = await fetch(`/api/yahoo?${q}`);
+                    if (!res.ok) return;
+                    const body = (await res.json()) as { bars?: Array<{ close?: number }> };
+                    const bars = (body.bars ?? []).filter((b) => Number.isFinite(b.close));
+                    const last = bars[bars.length - 1]?.close;
+                    const prev = bars[bars.length - 2]?.close;
+                    if (last == null) return;
+                    ok++;
+                    for (const s of symbols) publish(s, last, prev ? ((last - prev) / prev) * 100 : null);
+                } catch {
+                    /* one bad ticker must not stop the rest */
+                }
+            }),
+        );
+        if (!this.running || generation !== this.generation) return;
+        setState('yahoo', ok ? 'live' : 'error');
+        this.timer = window.setTimeout(() => void this.poll(generation), 60_000);
+    }
+}
+
 const spotSnapshot = (keys: string[]): string[] => {
     const query = `ticker/24hr?type=MINI&symbols=${encodeURIComponent(JSON.stringify(keys.map((k) => k.toUpperCase())))}`;
     return ['https://api.binance.com/api/v3/', 'https://data-api.binance.vision/api/v3/', 'https://api.binance.us/api/v3/'].map((base) => base + query);
@@ -280,6 +345,7 @@ const binance = new BinanceSource('binance', ['wss://stream.binance.com:9443/ws'
 const binanceFutures = new BinanceSource('binance-futures', ['wss://fstream.binance.com/market/ws'], () => ['https://fapi.binance.com/fapi/v1/ticker/24hr']);
 const coinbase = new CoinbaseSource('coinbase', ['wss://ws-feed.exchange.coinbase.com']);
 const hyperliquid = new HyperliquidSource();
+const yahoo = new YahooSource();
 
 const demands = new Map<string, Set<string>>(); // consumer → symbols
 
@@ -292,18 +358,21 @@ export function demand(consumer: string, symbols: Iterable<string>): void {
     const bf: Array<[string, string]> = [];
     const cb: Array<[string, string]> = [];
     const hl: Array<[string, string, string]> = [];
+    const yh: Array<[string, string]> = [];
     for (const sym of all) {
         const p = parseSymbol(sym);
         if (!p) continue;
         if (p.source === 'binance') b.push([p.key, sym]);
         else if (p.source === 'binance-futures') bf.push([p.key, sym]);
         else if (p.source === 'coinbase') cb.push([p.key, sym]);
-        else hl.push([p.dex ?? '', p.key, sym]);
+        else if (p.source === 'hyperliquid') hl.push([p.dex ?? '', p.key, sym]);
+        else yh.push([p.key, sym]);
     }
     binance.setSymbols(b);
     binanceFutures.setSymbols(bf);
     coinbase.setSymbols(cb);
     hyperliquid.setSymbols(hl);
+    yahoo.setSymbols(yh);
 }
 
 /** Feed a quote from the chart's own live bars (the chart symbol is always fresh). */
