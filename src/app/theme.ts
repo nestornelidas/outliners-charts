@@ -100,6 +100,29 @@ function aboutDialog(ctx: WidgetContext): void {
         <tr><td>Puente Vela–PineTS</td><td>vela-pinets ${VERSIONS.velaPinets} (LuxAlgo, AGPL-3.0)</td></tr>
         <tr><td>Editor de código</td><td>Monaco Editor ${VERSIONS.monaco} (Microsoft, MIT)</td></tr>
       </table>
+      <h3 class="oc-compare-title">Gráficos vs TradingView gratis**</h3>
+      <table class="oc-compare">
+        <thead><tr><th></th><th>Gráficos</th><th>TradingView gratis</th></tr></thead>
+        <tbody>
+          <tr><td>Indicadores por gráfico</td><td><b>Sin límite</b></td><td>2</td></tr>
+          <tr><td>Indicadores Domènec integrados</td><td><b>Sí</b></td><td>No</td></tr>
+          <tr><td>Gráficos a la vez</td><td><b>Sin límite</b></td><td>1</td></tr>
+          <tr><td>Diseños guardados</td><td><b>Sin límite</b></td><td>1</td></tr>
+          <tr><td>Dibujos en total</td><td><b>Sin límite</b></td><td>30</td></tr>
+          <tr><td>Listas de seguimiento</td><td><b>Sin límite</b></td><td>1</td></tr>
+          <tr><td>Alertas</td><td><b>Sin límite*</b></td><td>3</td></tr>
+          <tr><td>Histórico</td><td>Desde 2000</td><td><b>5.000 velas</b></td></tr>
+          <tr><td>Datos .MC</td><td><b>Aprox. 1 min</b></td><td>Retraso 15 min</td></tr>
+          <tr><td>Publicidad</td><td><b>No</b></td><td>Sí</td></tr>
+          <tr><td>Cookies de seguimiento</td><td><b>No</b></td><td>Sí</td></tr>
+          <tr><td>Pine Script</td><td>Parcial</td><td><b>Completo</b></td></tr>
+          <tr><td>Cuenta / sincronización</td><td>No</td><td><b>Sí</b></td></tr>
+          <tr><td>Screeners y noticias</td><td>No</td><td><b>Sí</b></td></tr>
+          <tr><td>Uso continuado</td><td><b>Sin límite</b></td><td>10 minutos</td></tr>
+        </tbody>
+      </table>
+      <p class="oc-muted">* Solo con la app abierta.<br>
+      ** Comparativa a 22 de diciembre de 2026; TradingView podría modificar las limitaciones de su software en el futuro.</p>
       <p class="oc-muted">Gráficos con tecnología <a href="https://velacharts.dev" target="_blank" rel="noopener noreferrer">Vela™</a>.
       Pine Script® es una marca de TradingView, Inc.; esta aplicación no está afiliada a TradingView ni a LuxAlgo.
       Las señales de los indicadores de ejemplo son ejemplos técnicos, no recomendaciones de inversión.</p>`;

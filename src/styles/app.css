@@ -375,6 +375,29 @@ textarea.oc-input {
 .oc-about a {
     color: var(--vela-accent, var(--oc-accent));
 }
+.oc-compare-title {
+    margin: 16px 0 8px;
+    font-size: 14px;
+}
+.oc-compare {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+}
+.oc-compare th,
+.oc-compare td {
+    padding: 4px 6px;
+    border-bottom: 1px solid var(--vela-border-faint, #1a2030);
+}
+.oc-compare th:nth-child(2),
+.oc-compare th:nth-child(3),
+.oc-compare td:nth-child(2),
+.oc-compare td:nth-child(3) {
+    text-align: center;
+}
+.oc-compare td:first-child {
+    color: var(--vela-fg-muted, #8a93ad);
+}
 
 /* status pill */
 [data-action-id='oc.status'].oc-status {
