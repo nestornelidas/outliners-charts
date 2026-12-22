@@ -109,7 +109,16 @@ y luego `set PW_CHANNEL=chromium` antes de `npm run test:e2e`.
 Este repositorio es un fork de
 [outlinersclub-cpu/outliners-charts](https://github.com/outlinersclub-cpu/outliners-charts),
 creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
-(PR #1 a #20; el #10 no se fusionó y quedó superado por el #11):
+(PR #1 a #21; el #10 no se fusionó y quedó superado por el #11):
+
+> **Regla de mantenimiento:** cada actualización que se fusione debe añadir aquí
+> su novedad, en esta misma sección, antes de darse por publicada.
+>
+> **Nombre de este fichero:** «README» puede no ser el más apropiado para el
+> registro de novedades. Alternativas propuestas, pendientes de decisión de
+> Alexandre: `NOVEDADES.md` (recomendado: claro y en español, como la app),
+> `CHANGELOG.md` (el estándar habitual en GitHub) o `HISTORIAL.md`. Hasta que
+> se decida, las novedades viven en esta sección del README.
 
 ### Indicadores Domènec
 - **Túnel Domènec completo, Multiavisos y Control Total** en categoría propia, con
@@ -160,6 +169,11 @@ creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
   desde el logo «Gráficos» de la esquina superior izquierda), con valores
   centrados, ganador en negrita y notas al pie con la fecha de la comparativa
   (PR #18), situada al final del diálogo (PR #19).
+
+### Registro de novedades
+- Esta sección «Cambios desde el fork original» en el README, con la regla de
+  actualizarla en cada actualización y las alternativas de nombre propuestas
+  (`NOVEDADES.md`, `CHANGELOG.md`, `HISTORIAL.md`) (PR #21).
 
 ## Licencia y atribución
 
