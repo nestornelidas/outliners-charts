@@ -2,6 +2,8 @@
 import { registerSidePanel, type WidgetContext } from '@luxalgo/vela/plugin';
 import { btn, confirmDialog, h, icon, promptDialog } from '../app/ui';
 import { demand, normalizeSymbol, parseSymbol, quoteChanged, quotes, sourceChanged, sourceStates, type Quote } from '../market/feed';
+import { searchRemoteSymbols } from '../market/yahoo-search';
+import { YAHOO_SEARCH_PROVIDER } from '../app/symbol-search';
 import * as store from '../watchlist/store';
 
 const STALE_MS = 90_000;
@@ -65,6 +67,9 @@ function symbolIndex(ctx: WidgetContext): Suggestion[] {
     const out: Suggestion[] = [];
     const seen = new Set<string>();
     for (const provider of providers) {
+        // The main picker's injected Yahoo results: merged here directly as
+        // YAHOO:/FX: symbols, never as the internal provider's own prefix.
+        if (provider.name === YAHOO_SEARCH_PROVIDER) continue;
         const prefix = provider.name.toUpperCase();
         for (const d of ctx.chart.data.symbols(provider.name)) {
             const symbol = `${prefix}:${d.ticker}`;
@@ -142,8 +147,18 @@ export function registerWatchlistPanel(): void {
             const pickSuggestion = (symbol: string): void => {
                 if (store.addSymbol(symbol)) ctx.toast(`Agregado ${symbol}`, 'success');
                 addInput.value = '';
+                remote = [];
+                remoteQuery = '';
                 suggest.replaceChildren();
             };
+            // Remote Yahoo results for the current query (UUUU, CASH.MC… beyond
+            // the catalogs), merged under the same ranking. Catalog results
+            // paint instantly; remote ones join when they land, and any failure
+            // simply leaves the catalog standing.
+            let remote: Suggestion[] = [];
+            let remoteQuery = '';
+            let remoteTimer = 0;
+            let remoteSequence = 0;
             const paintSuggestions = (): void => {
                 const q = fold(addInput.value.trim());
                 suggest.replaceChildren();
@@ -155,8 +170,10 @@ export function registerWatchlistPanel(): void {
                     if (fold(s.symbol).startsWith(q)) return 2;
                     return 3;
                 };
-                const found = symbolIndex(ctx)
-                    .filter((s) => s.text.includes(q))
+                const catalog = symbolIndex(ctx).filter((s) => s.text.includes(q));
+                const known = new Set(catalog.map((s) => s.symbol));
+                const extra = remoteQuery === addInput.value.trim() ? remote.filter((s) => !known.has(s.symbol)) : [];
+                const found = [...catalog, ...extra]
                     .sort((a, b) => rank(a) - rank(b) || a.ticker.length - b.ticker.length || a.symbol.localeCompare(b.symbol))
                     .slice(0, 30);
                 for (const s of found) {
@@ -174,6 +191,24 @@ export function registerWatchlistPanel(): void {
             let readyHooked = false;
             addInput.addEventListener('input', () => {
                 paintSuggestions();
+                const typed = addInput.value.trim();
+                const mine = ++remoteSequence;
+                window.clearTimeout(remoteTimer);
+                if (typed.length >= 2) {
+                    remoteTimer = window.setTimeout(() => {
+                        void searchRemoteSymbols(typed).then((results) => {
+                            if (mine !== remoteSequence || addInput.value.trim() !== typed) return;
+                            remote = results.map((r) => ({
+                                symbol: r.symbol,
+                                ticker: r.ticker,
+                                description: r.description,
+                                text: fold(`${r.symbol} ${r.ticker} ${r.description}`),
+                            }));
+                            remoteQuery = typed;
+                            paintSuggestions();
+                        });
+                    }, 350);
+                }
                 // Provider catalogs load eagerly but asynchronously: refresh an
                 // already-typed search once every source has landed. (Not in
                 // mount: there is no active cell yet then.)
@@ -357,6 +392,7 @@ export function registerWatchlistPanel(): void {
                     offSrc();
                     offMarket?.();
                     window.clearInterval(staleTimer);
+                    window.clearTimeout(remoteTimer);
                 },
             };
         },

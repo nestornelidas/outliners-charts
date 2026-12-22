@@ -161,6 +161,126 @@ async function fetchYahoo(symbol: string, interval: string, range: string): Prom
     throw new Error(lastError || 'Yahoo Finance no respondió.');
 }
 
+// ── Symbol search ─────────────────────────────────────────────────────────────
+// Yahoo's unofficial search endpoint (no API key), so the pickers can find real
+// symbols beyond the curated catalog in src/market/yahoo.ts (UUUU, CASH.MC…).
+// `lang=es-ES&region=ES` matters: searching «CASH» then also returns CASH.MC
+// (Prosegur Cash, Bolsa de Madrid), which the default region leaves out.
+// Plain requests go first (they answer in well under a second and need no
+// session); the cookie+crumb session above is only a fallback for 429s. No
+// cookie is ever set on our own response — this is a read-only lookup, cached
+// per instance, and the client falls back to the local catalog on any failure.
+export interface YahooSearchResult {
+    symbol: string;
+    name: string;
+    exchange: string;
+    /** App instrument class: stock | etf | index | futures | forex. */
+    type: string;
+}
+
+const SEARCH_TYPES: Record<string, string> = {
+    EQUITY: 'stock',
+    ETF: 'etf',
+    INDEX: 'index',
+    FUTURE: 'futures',
+    CURRENCY: 'forex',
+    // OPTION / MUTUALFUND / CRYPTOCURRENCY are left out on purpose: options and
+    // funds are not chartable here, and crypto already has Binance/Coinbase/
+    // Hyperliquid as its sources.
+};
+const SEARCH_QUERY_RE = /^[\p{L}\p{N}\s.^=\-'/&]{2,40}$/u;
+const SEARCH_TTL_MS = 30 * 60_000;
+const searchCache = new Map<string, { until: number; results: YahooSearchResult[] }>();
+const searchInflight = new Map<string, Promise<YahooSearchResult[]>>();
+
+interface YahooSearchBody {
+    quotes?: Array<{
+        symbol?: string;
+        shortname?: string;
+        longname?: string;
+        exchDisp?: string;
+        quoteType?: string;
+    }>;
+}
+
+async function fetchYahooSearch(query: string): Promise<YahooSearchResult[]> {
+    const params = new URLSearchParams({
+        q: query,
+        quotesCount: '20',
+        newsCount: '0',
+        enableFuzzyQuery: 'false',
+        lang: 'es-ES',
+        region: 'ES',
+    });
+    const path = `/v1/finance/search?${params}`;
+    let lastError = '';
+    const attempts: Array<{ host: string; auth: boolean }> = [
+        { host: 'query1.finance.yahoo.com', auth: false },
+        { host: 'query2.finance.yahoo.com', auth: false },
+        { host: 'query1.finance.yahoo.com', auth: true },
+    ];
+    for (const attempt of attempts) {
+        try {
+            const sess = attempt.auth ? await yahooSession() : null;
+            if (attempt.auth && !sess) continue;
+            const url = `https://${attempt.host}${path}${sess ? `&crumb=${encodeURIComponent(sess.crumb)}` : ''}`;
+            const res = await fetch(url, {
+                headers: sess ? { ...HEADERS, Cookie: sess.cookie } : HEADERS,
+                // Search must stay snappy: a slow answer is worth less than the
+                // local catalog the client already shows.
+                signal: AbortSignal.timeout(5_000),
+            });
+            if (!res.ok) {
+                lastError = `Yahoo Finance respondió ${res.status} al buscar.`;
+                continue;
+            }
+            const body = (await res.json()) as YahooSearchBody;
+            const upper = query.toUpperCase();
+            const rank = (symbol: string): number => (symbol === upper ? 0 : symbol.startsWith(upper) ? 1 : 2);
+            return (body.quotes ?? [])
+                .flatMap((q) => {
+                    const symbol = (q.symbol ?? '').trim().toUpperCase();
+                    const type = SEARCH_TYPES[q.quoteType ?? ''];
+                    // Only symbols the chart endpoint can actually load.
+                    if (!type || !SYMBOL_RE.test(symbol)) return [];
+                    return [{
+                        symbol,
+                        name: (q.longname ?? q.shortname ?? symbol).trim(),
+                        exchange: (q.exchDisp ?? '').trim(),
+                        type,
+                    }];
+                })
+                .sort((a, b) => rank(a.symbol) - rank(b.symbol))
+                .slice(0, 12);
+        } catch (err) {
+            lastError = err instanceof Error ? err.message : String(err);
+        }
+    }
+    throw new Error(lastError || 'Yahoo Finance no respondió al buscar.');
+}
+
+export async function searchYahoo(queryRaw: string): Promise<YahooSearchResult[]> {
+    const query = queryRaw.trim().replace(/\s+/g, ' ');
+    if (!SEARCH_QUERY_RE.test(query)) return [];
+    const key = query.toUpperCase();
+    const hit = searchCache.get(key);
+    if (hit && Date.now() < hit.until) return hit.results;
+    const pending = searchInflight.get(key);
+    if (pending) return pending;
+    const promise = fetchYahooSearch(query)
+        .then((results) => {
+            searchCache.set(key, { until: Date.now() + SEARCH_TTL_MS, results });
+            return results;
+        })
+        .catch((err: unknown) => {
+            if (hit) return hit.results; // serve the last good answer stale
+            throw err;
+        })
+        .finally(() => searchInflight.delete(key));
+    searchInflight.set(key, promise);
+    return promise;
+}
+
 export async function getYahoo(symbolRaw: string, interval: string, range: string): Promise<YahooPayload> {
     const symbol = symbolRaw.trim().toUpperCase();
     if (!SYMBOL_RE.test(symbol)) throw new Error(`Símbolo no válido: «${symbolRaw}».`);

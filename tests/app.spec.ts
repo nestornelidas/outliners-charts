@@ -93,6 +93,64 @@ test('03 · cambiar a ETH (lista) y a SOL (buscador de símbolos)', async ({ app
     expect((await market(page)).symbol).toMatch(/SOLUSDT/);
 });
 
+test('03b · buscador: valores reales de Yahoo fuera del catálogo (UUUU, CASH.MC)', async ({ app, request }) => {
+    const { page } = app;
+    app.allowErrors(/ERR_TUNNEL_CONNECTION_FAILED|tunnel via proxy/);
+    // Remote search needs Yahoo; without it the catalog fallback is the contract.
+    const probe = await request.get('/api/yahoo-search?q=UUUU');
+    test.skip(!probe.ok(), `La búsqueda de Yahoo no respondió (${probe.status()})`);
+    const probeBody = (await probe.json()) as { results?: Array<{ symbol: string }> };
+    test.skip(!probeBody.results?.some((r) => r.symbol === 'UUUU'), 'Yahoo no devolvió UUUU al buscar');
+
+    const dialog = page.locator('[data-slot="dialog-content"]', { hasText: 'Búsqueda de símbolos' });
+    const openPicker = async (current: RegExp): Promise<void> => {
+        await page.locator('button', { hasText: current }).first().click();
+        await expect(dialog).toBeVisible();
+    };
+    // UUUU (EE. UU.) is not in the curated catalog: it must come from Yahoo.
+    await openPicker(/^BTCUSDT$/);
+    await dialog.locator('input').first().fill('UUUU');
+    await expect(dialog.getByText('Energy Fuels').first()).toBeVisible({ timeout: 20_000 });
+    await dialog.getByText('UUUU', { exact: true }).first().click();
+    await waitLoaded(page, 'UUUU');
+    expect((await market(page)).symbol).toBe('YAHOO:UUUU');
+    // «CASH» finds both the US value and Prosegur Cash (CASH.MC, Madrid).
+    await openPicker(/^UUUU$/);
+    await dialog.locator('input').first().fill('CASH');
+    await expect(dialog.getByText('Prosegur Cash').first()).toBeVisible({ timeout: 20_000 });
+    await dialog.getByText('CASH.MC', { exact: true }).first().click();
+    await waitLoaded(page, 'CASH.MC');
+    expect((await market(page)).symbol).toBe('YAHOO:CASH.MC');
+    // A mistyped currency code («EURMEX» for EUR/MXN) returns nothing: the
+    // search does not correct what the user typed.
+    await openPicker(/^CASH\.MC$/);
+    await dialog.locator('input').first().fill('EURMEX');
+    await page.waitForTimeout(2_500);
+    await expect(dialog.getByText('EURMXN', { exact: true })).toHaveCount(0);
+    // Catalog regressions: EURGBP and SAN.MC still show exactly once each venue.
+    await dialog.locator('input').first().fill('EURGBP');
+    await expect(dialog.getByText('EURGBP', { exact: true }).first()).toBeVisible();
+    await dialog.locator('input').first().fill('SAN.MC');
+    await expect(dialog.getByText('Banco Santander').first()).toBeVisible();
+    await expect(dialog.getByText('SAN.MC', { exact: true })).toHaveCount(1);
+    await page.keyboard.press('Escape');
+
+    // The watchlist search merges the same remote results.
+    await openPanel(page, 'Lista de seguimiento');
+    await page.fill('[data-testid="watch-add"]', 'UUUU');
+    await page.locator('.oc-suggest-item[data-symbol="YAHOO:UUUU"]').first().click();
+    await expect(page.locator('[data-testid="watch-row"][data-symbol="YAHOO:UUUU"]')).toBeVisible();
+    await page.fill('[data-testid="watch-add"]', 'CASH');
+    await page.locator('.oc-suggest-item[data-symbol="YAHOO:CASH.MC"]').first().click();
+    await expect(page.locator('[data-testid="watch-row"][data-symbol="YAHOO:CASH.MC"]')).toBeVisible();
+    await page.fill('[data-testid="watch-add"]', 'EURGBP');
+    await page.locator('.oc-suggest-item[data-symbol="FX:EURGBP"]').first().click();
+    await expect(page.locator('[data-testid="watch-row"][data-symbol="FX:EURGBP"]')).toBeVisible();
+    await page.fill('[data-testid="watch-add"]', 'EURMEX');
+    await page.waitForTimeout(2_500);
+    await expect(page.locator('.oc-suggest-item[data-symbol="FX:EURMXN"]')).toHaveCount(0);
+});
+
 test('04 · todas las temporalidades (1m … 1M) cargan', async ({ app }) => {
     test.setTimeout(420_000); // 15 real loads in a row
     const { page } = app;
