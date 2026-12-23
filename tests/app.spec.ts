@@ -350,6 +350,55 @@ test('11b · los dibujos son por símbolo: no se comparten entre valores', async
     expect((await drawings(page))[0]!.type).toBe('fibretracement');
 });
 
+test('11c · barra de herramientas favoritas: estrella, clic que arma, persiste y desaparece', async ({ app }) => {
+    const { page } = app;
+    app.allowErrors(/ERR_TUNNEL_CONNECTION_FAILED|tunnel via proxy/);
+    const bar = page.locator('[data-testid="fav-tools"]');
+    const hlineBtn = page.locator('[data-testid="fav-tool"][data-tool="hline"]');
+    // Sin favoritas no hay barra.
+    await expect(bar).toBeHidden();
+    await expect(hlineBtn).toHaveCount(0);
+
+    const openLinesFlyout = async (): Promise<void> => {
+        await page.hover('button[aria-label="Líneas"]');
+        await page.click('button[aria-label="Líneas — más"]');
+        await expect(page.locator('.vela-dtb-item', { hasText: 'Línea horizontal' }).first()).toBeVisible();
+    };
+    const hlineRow = () => page.locator('.vela-dtb-item', { hasText: 'Línea horizontal' }).first();
+
+    // Marcar la línea horizontal con la estrella: aparece en la barra al momento.
+    await openLinesFlyout();
+    await hlineRow().locator('[aria-label="Agregar a favoritos"]').click();
+    await expect(bar).toBeVisible();
+    await expect(hlineBtn).toBeVisible();
+    await expect(hlineBtn).toHaveAttribute('aria-label', 'Línea horizontal');
+    await page.keyboard.press('Escape');
+
+    // Clic en la barra arma la herramienta; otro clic la desarma.
+    await hlineBtn.click();
+    expect(await page.evaluate(() => window.__ws.chart.drawings.getTool())).toBe('hline');
+    await expect(hlineBtn).toHaveAttribute('aria-pressed', 'true');
+    await hlineBtn.click();
+    expect(await page.evaluate(() => window.__ws.chart.drawings.getTool())).toBeNull();
+    await expect(hlineBtn).toHaveAttribute('aria-pressed', 'false');
+
+    // Persiste tras recargar (estado del workspace) y sigue armando.
+    await page.waitForTimeout(1500); // let the workspace autosave settle
+    await page.reload();
+    await waitReady(page);
+    await expect(hlineBtn).toBeVisible();
+    await hlineBtn.click();
+    expect(await page.evaluate(() => window.__ws.chart.drawings.getTool())).toBe('hline');
+    await page.keyboard.press('Escape');
+
+    // Desmarcar la estrella la quita de la barra y la barra se oculta.
+    await openLinesFlyout();
+    await hlineRow().locator('[aria-label="Quitar de favoritos"]').click();
+    await expect(hlineBtn).toHaveCount(0);
+    await expect(bar).toBeHidden();
+    await page.keyboard.press('Escape');
+});
+
 // ── 4. Editor y Pine Script ─────────────────────────────────────────────────────────
 
 test('12 · crear un indicador Pine desde cero en el editor', async ({ app }) => {
