@@ -399,6 +399,56 @@ test('11c · barra de herramientas favoritas: estrella, clic que arma, persiste 
     await page.keyboard.press('Escape');
 });
 
+test('11d · Shift+clic sobre una línea horizontal mide desde ahí, no la selecciona ni la mueve', async ({ app }) => {
+    const { page } = app;
+    app.allowErrors(/ERR_TUNNEL_CONNECTION_FAILED|tunnel via proxy/);
+    const box = await chartBox(page);
+    const at = (fx: number, fy: number) => ({ x: box.x + box.width * fx, y: box.y + box.height * fy });
+    const mode = () => page.evaluate(() => window.__ws.chart.drawings.getMode());
+
+    // Dibujar una línea horizontal a media altura.
+    await page.hover('button[aria-label="Líneas"]');
+    await page.click('button[aria-label="Líneas — más"]');
+    await page.locator('.vela-dtb-item', { hasText: 'Línea horizontal' }).first().click();
+    expect(await page.evaluate(() => window.__ws.chart.drawings.getTool())).toBe('hline');
+    const onLine = at(0.45, 0.5);
+    await page.mouse.click(onLine.x, onLine.y);
+    await expect.poll(async () => (await drawings(page)).length).toBe(1);
+    const line = (await drawings(page))[0]!;
+    expect(line.type).toBe('hline');
+    await page.keyboard.press('Escape'); // deseleccionar: el Shift+clic parte de reposo
+
+    // Shift+arrastrar empezando justo sobre la línea: debe medir, no moverla.
+    const measureEnd = at(0.62, 0.34);
+    await page.keyboard.down('Shift');
+    await page.mouse.move(onLine.x, onLine.y);
+    await page.mouse.down();
+    await page.mouse.move(measureEnd.x, measureEnd.y, { steps: 8 });
+    expect(await mode()).toBe('measure');
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    expect((await drawings(page))[0]!.anchors[0]!.price).toBe(line.anchors[0]!.price);
+
+    // Vecino: Shift+arrastrar en zona libre sigue midiendo igual que antes.
+    const freeStart = at(0.3, 0.82);
+    const freeEnd = at(0.46, 0.66);
+    await page.keyboard.down('Shift');
+    await page.mouse.move(freeStart.x, freeStart.y);
+    await page.mouse.down();
+    await page.mouse.move(freeEnd.x, freeEnd.y, { steps: 8 });
+    expect(await mode()).toBe('measure');
+    await page.mouse.up();
+    await page.keyboard.up('Shift');
+    expect((await drawings(page))[0]!.anchors[0]!.price).toBe(line.anchors[0]!.price);
+
+    // Vecino: arrastrar la línea sin Shift sigue seleccionándola y moviéndola.
+    await page.mouse.move(onLine.x, onLine.y);
+    await page.mouse.down();
+    await page.mouse.move(onLine.x, onLine.y + 60, { steps: 8 });
+    await page.mouse.up();
+    await expect.poll(async () => (await drawings(page))[0]!.anchors[0]!.price).not.toBe(line.anchors[0]!.price);
+});
+
 // ── 4. Editor y Pine Script ─────────────────────────────────────────────────────────
 
 test('12 · crear un indicador Pine desde cero en el editor', async ({ app }) => {
