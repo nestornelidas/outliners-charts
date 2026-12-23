@@ -16,6 +16,7 @@ import { ES_EXTRA } from './app/locale-es-extra';
 import { PineWorkerEngine } from '@luxalgo/vela-pinets';
 import { setWorkspace } from './app/app';
 import { registerDrawingsBySymbol } from './app/drawings-by-symbol';
+import { registerFavoriteTools } from './app/favorite-tools';
 import { registerYahooSymbolSearch } from './app/symbol-search';
 import { registerBackup } from './app/backup';
 import { registerAppIcons } from './app/icons';
@@ -96,6 +97,7 @@ const ws = new VelaWorkspace('#app', {
 });
 setWorkspace(ws);
 registerDrawingsBySymbol(ws);
+registerFavoriteTools(ws);
 registerYahooSymbolSearch(ws);
 onRestoreNotice((msg) => ws.toast(msg, 'info', 6000));
 if (bootNotice) ws.toast(bootNotice.message, bootNotice.kind, 6000);

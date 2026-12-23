@@ -1056,3 +1056,79 @@ html[data-oc-theme='light'] .vela-widget-topbar [data-action-id='oc.brand'] {
 .oc-group-toggle { height: 20px; padding: 0 4px; }
 .oc-watch-group .oc-row-actions { margin-left: auto; }
 .oc-group-sel { max-width: 110px; height: 22px; font-size: 11px; }
+
+/* Barra rápida de herramientas de dibujo favoritas (src/app/favorite-tools.ts):
+   pastilla flotante junto a la barra de dibujo; solo existe si hay favoritas. */
+.oc-favtools {
+    position: fixed;
+    left: 60px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    max-height: calc(100vh - 140px);
+    overflow-y: auto;
+    padding: 4px;
+    border: 1px solid var(--vela-border, #262c40);
+    border-radius: 10px;
+    background: var(--vela-surface-elev, #151b2b);
+    box-shadow: var(--vela-shadow, 0 8px 24px rgba(0, 0, 0, 0.4));
+    scrollbar-width: none;
+}
+.oc-favtools[hidden] {
+    display: none;
+}
+.oc-favtools::-webkit-scrollbar {
+    display: none;
+}
+.oc-favtool {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 34px;
+    padding: 0;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: var(--vela-fg, #e6e9f2);
+    cursor: pointer;
+    flex: none;
+}
+.oc-favtool:hover {
+    background: var(--vela-hover, #1b2133);
+    color: var(--vela-fg-bright, #ffffff);
+}
+.oc-favtool.on {
+    background: rgba(37, 160, 145, 0.28);
+    color: var(--vela-fg-bright, #ffffff);
+}
+.oc-favtool:focus-visible {
+    outline: 2px solid var(--vela-focus, var(--oc-accent));
+    outline-offset: 1px;
+}
+.oc-favtool-icon {
+    display: inline-flex;
+    width: 22px;
+    height: 22px;
+    align-items: center;
+    justify-content: center;
+}
+.oc-favtool-icon svg {
+    width: 22px;
+    height: 22px;
+}
+@media (max-width: 720px) {
+    .oc-favtools {
+        left: 8px;
+        top: auto;
+        bottom: 84px;
+        transform: none;
+        flex-direction: row;
+        max-width: calc(100vw - 16px);
+        max-height: none;
+        overflow-x: auto;
+        overflow-y: hidden;
+    }
+}

@@ -113,7 +113,7 @@ y luego `set PW_CHANNEL=chromium` antes de `npm run test:e2e`.
 Este repositorio es un fork de
 [outlinersclub-cpu/outliners-charts](https://github.com/outlinersclub-cpu/outliners-charts),
 creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
-(PR #1 a #22; el #10 no se fusionó y quedó superado por el #11):
+(PR #1 a #23; el #10 no se fusionó y quedó superado por el #11):
 
 > **Regla de mantenimiento:** cada actualización que se fusione debe añadir aquí
 > su novedad, en esta misma sección, antes de darse por publicada.
@@ -160,6 +160,12 @@ creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
 - **Dibujos por símbolo**: líneas, Fibonacci y cotas son de cada valor y no se
   comparten entre valores; reaparecen al volver al símbolo y tras recargar
   (PR #13). Los indicadores sí pueden mantenerse para todos.
+- **Barra de herramientas favoritas**: las herramientas de dibujo marcadas con
+  la estrella (p. ej. la línea horizontal) aparecen en una pastilla flotante
+  junto a la barra de dibujo — en móvil, horizontal sobre la barra inferior —,
+  visible solo si hay alguna favorita. Un clic arma la herramienta en el
+  gráfico activo y otro la desarma; se actualiza al momento al marcar o
+  desmarcar la estrella y persiste tras recargar (PR #23).
 - **Buscador de listas en todas las fuentes** — Binance, Coinbase, Hyperliquid,
   Yahoo, FX y macro —, no solo en las de cripto, con cotización de las filas
   Yahoo/FX (PR #17).
