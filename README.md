@@ -113,7 +113,7 @@ y luego `set PW_CHANNEL=chromium` antes de `npm run test:e2e`.
 Este repositorio es un fork de
 [outlinersclub-cpu/outliners-charts](https://github.com/outlinersclub-cpu/outliners-charts),
 creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
-(PR #1 a #24; el #10 no se fusionó y quedó superado por el #11):
+(PR #1 a #25; el #10 no se fusionó y quedó superado por el #11):
 
 > **Regla de mantenimiento:** cada actualización que se fusione debe añadir aquí
 > su novedad, en esta misma sección, antes de darse por publicada.
@@ -171,6 +171,14 @@ creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
   selecciona ni lo mueve; la regla arranca en ese punto, igual que con el
   icono de medir. En zona libre y arrastrando sin Shift, todo sigue como
   antes (PR #24).
+- **Estilo por defecto automático por temporalidad**: cada herramienta
+  recuerda el último estilo usado en cada temporalidad — p. ej. la línea
+  horizontal puede nacer con un color y grosor en 1M, otro en 1W, otro en 1D
+  y otro en 4H — sin panel de configuración: basta estilar una en esa
+  temporalidad y las siguientes salen así. Una temporalidad sin estilo propio
+  usa el defecto global de siempre, estilar en una no contamina a las demás,
+  no se reestila lo ya pintado y persiste tras recargar; en multigráfico
+  manda la temporalidad de la celda activa (PR #25).
 - **Buscador de listas en todas las fuentes** — Binance, Coinbase, Hyperliquid,
   Yahoo, FX y macro —, no solo en las de cripto, con cotización de las filas
   Yahoo/FX (PR #17).
