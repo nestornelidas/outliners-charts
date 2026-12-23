@@ -449,6 +449,72 @@ test('11d · Shift+clic sobre una línea horizontal mide desde ahí, no la selec
     await expect.poll(async () => (await drawings(page))[0]!.anchors[0]!.price).not.toBe(line.anchors[0]!.price);
 });
 
+test('11e · estilo por defecto automático por temporalidad: 1D y 1W recuerdan el suyo', async ({ app }) => {
+    const { page } = app;
+    app.allowErrors(/ERR_TUNNEL_CONNECTION_FAILED|tunnel via proxy/);
+
+    const drawHline = async (fy: number) => {
+        const before = new Set((await drawings(page)).map((d) => d.id));
+        await page.hover('button[aria-label="Líneas"]');
+        await page.click('button[aria-label="Líneas — más"]');
+        await page.locator('.vela-dtb-item', { hasText: 'Línea horizontal' }).first().click();
+        expect(await page.evaluate(() => window.__ws.chart.drawings.getTool())).toBe('hline');
+        await clickChart(page, 0.45, fy);
+        await expect.poll(async () => (await drawings(page)).length).toBe(before.size + 1);
+        const created = (await drawings(page)).find((d) => !before.has(d.id))!;
+        expect(created.type).toBe('hline');
+        await page.keyboard.press('Escape');
+        return created;
+    };
+    const styleOf = async (id: string) => (await drawings(page)).find((d) => d.id === id)!.style;
+    const setStyle = async (id: string, style: Record<string, unknown>) => {
+        // La misma llamada que usa el panel de ajustes del dibujo.
+        await page.evaluate(
+            ([drawingId, patch]) => window.__ws.chart.drawings.update(drawingId, { style: patch }),
+            [id, style] as const,
+        );
+        await expect.poll(async () => (await styleOf(id)).lineColor).toBe(style.lineColor);
+    };
+
+    // En 1D: pintar, poner color/grosor A; la siguiente en 1D nace con A.
+    await setTimeframeUi(page, 'D');
+    const d1 = await drawHline(0.42);
+    await setStyle(d1.id, { lineColor: '#ff0000', lineWidth: 3 });
+    const d2 = await drawHline(0.52);
+    expect((await styleOf(d2.id)).lineColor).toBe('#ff0000');
+    expect((await styleOf(d2.id)).lineWidth).toBe(3);
+
+    // En 1W no hereda A: nace con el defecto de siempre; al ponerle B, la
+    // siguiente en 1W nace con B.
+    await setTimeframeUi(page, 'W');
+    const w1 = await drawHline(0.42);
+    expect((await styleOf(w1.id)).lineColor).not.toBe('#ff0000');
+    await setStyle(w1.id, { lineColor: '#00aa00', lineWidth: 2 });
+    const w2 = await drawHline(0.52);
+    expect((await styleOf(w2.id)).lineColor).toBe('#00aa00');
+    expect((await styleOf(w2.id)).lineWidth).toBe(2);
+
+    // De vuelta en 1D sigue A, y lo ya pintado en 1W no se reestila.
+    await setTimeframeUi(page, 'D');
+    const d3 = await drawHline(0.62);
+    expect((await styleOf(d3.id)).lineColor).toBe('#ff0000');
+    expect((await styleOf(d3.id)).lineWidth).toBe(3);
+    expect((await styleOf(w2.id)).lineColor).toBe('#00aa00');
+
+    // Persiste tras recargar en ambas temporalidades.
+    await page.waitForTimeout(1500); // let the workspace autosave settle
+    await page.reload();
+    await waitReady(page);
+    expect((await market(page)).timeframe).toBe('D');
+    const d4 = await drawHline(0.34);
+    expect((await styleOf(d4.id)).lineColor).toBe('#ff0000');
+    expect((await styleOf(d4.id)).lineWidth).toBe(3);
+    await setTimeframeUi(page, 'W');
+    const w3 = await drawHline(0.62);
+    expect((await styleOf(w3.id)).lineColor).toBe('#00aa00');
+    expect((await styleOf(w3.id)).lineWidth).toBe(2);
+});
+
 // ── 4. Editor y Pine Script ─────────────────────────────────────────────────────────
 
 test('12 · crear un indicador Pine desde cero en el editor', async ({ app }) => {
