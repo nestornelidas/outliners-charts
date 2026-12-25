@@ -955,6 +955,18 @@ test('29b · Bar Replay: estado al cambiar temporalidad/celda, fechas límite y 
         }, { timeout: 60_000 })
         .toBe(true);
 
+    // Subir a diario trunca a la última vela diaria cerrada (sin ver futuro),
+    // pero al volver a 4h se restaura el punto exacto, sin retroceder.
+    await setTimeframeUi(page, 'D');
+    await expect
+        .poll(async () => {
+            const x = await replayState();
+            return x.market.timeframe === 'D' && x.active && x.cursorTime !== null && x.cursorTime < target;
+        }, { timeout: 60_000 })
+        .toBe(true);
+    await setTimeframeUi(page, '240');
+    await expect.poll(async () => (await replayState()).cursorTime, { timeout: 60_000 }).toBe(target);
+
     // En multigráfico, activar la otra celda actualiza la tira a esa celda.
     await page.evaluate(() => window.__ws.setLayout('2h'));
     await expect.poll(async () => (await replayState()).cells.length).toBe(2);
