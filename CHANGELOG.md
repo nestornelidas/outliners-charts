@@ -3,7 +3,7 @@
 Este repositorio es un fork de
 [outlinersclub-cpu/outliners-charts](https://github.com/outlinersclub-cpu/outliners-charts),
 creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
-(PR #1 a #27; el #10 no se fusionó y quedó superado por el #11):
+(PR #1 a #28; el #10 no se fusionó y quedó superado por el #11):
 
 > **Regla de mantenimiento:** cada actualización que se fusione debe añadir su
 > novedad a este fichero (`CHANGELOG.md`) antes de darse por publicada.
@@ -91,6 +91,13 @@ creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
   que no hay velas posteriores; una fecha anterior al historial avisa de que se
   ajusta al inicio disponible y desde cuándo hay datos; y Esc —o volver a pulsar
   «Elegir vela»— cancela la elección de vela (PR #27).
+- **El replay conserva su punto al cambiar de temporalidad**: subir a una
+  temporalidad mayor sigue mostrando solo la última vela gruesa ya cerrada
+  —sin datos futuros—, pero al volver a la temporalidad de origen o a una
+  menor se restaura el punto exacto alcanzado, en vez de retroceder un poco
+  en cada ida y vuelta. Avanzar con Paso o Reproducir en la temporalidad
+  mayor mueve el punto con normalidad, y en multigráfico manda el reloj
+  compartido de siempre (PR #28).
 
 ### Registro de novedades
 - Esta sección «Cambios desde el fork original» en el README, con la regla de
