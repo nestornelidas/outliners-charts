@@ -890,6 +890,108 @@ test('29 · Bar Replay: sin datos futuros, avanzar y salir', async ({ app }) => 
     await expect.poll(async () => (await closes(page)).at(-1)!.time, { timeout: 45_000 }).toBeGreaterThanOrEqual(lastReal);
 });
 
+test('29b · Bar Replay: estado al cambiar temporalidad/celda, fechas límite y Esc', async ({ app }) => {
+    test.setTimeout(300_000);
+    const { page } = app;
+    const status = page.locator('[data-testid="replay-status"]');
+    const replayState = () =>
+        page.evaluate(() => ({
+            ...window.__ws.replay.state,
+            bounds: window.__ws.replay.bounds,
+            market: { symbol: window.__ws.chart.market.symbol, timeframe: window.__ws.chart.market.timeframe },
+            cells: window.__ws.cells().map((c: any) => ({ id: c.id, timeframe: c.timeframe, replay: { ...c.chart.replay.state }, bounds: c.chart.replay.bounds })),
+        }));
+    const fillDate = async (ms: number): Promise<void> => {
+        await page.evaluate((t) => {
+            const d = new Date(t);
+            const pad = (n: number) => String(n).padStart(2, '0');
+            const input = document.querySelector<HTMLInputElement>('.oc-replay input[type="datetime-local"]')!;
+            input.value = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+            input.dispatchEvent(new Event('input', { bubbles: true }));
+            input.dispatchEvent(new Event('change', { bubbles: true }));
+        }, ms);
+        await page.locator('[data-testid="replay-strip"] button', { hasText: 'Ir a fecha' }).click();
+    };
+
+    await page.click('[data-action-id="oc.replay"]');
+    // Esc cancela «Elegir vela»: el clic posterior en el gráfico no inicia nada.
+    await page.click('[data-testid="replay-pick"]');
+    await expect(status).toContainText('Esc para cancelar');
+    await page.keyboard.press('Escape');
+    await clickChart(page, 0.5, 0.5);
+    await page.waitForTimeout(800);
+    expect((await replayState()).active).toBe(false);
+
+    // Fecha futura: no activa el replay y explica por qué.
+    await fillDate(Date.now() + 24 * 3600_000);
+    await expect(status).toContainText('No hay velas posteriores a esa fecha');
+    expect((await replayState()).active).toBe(false);
+
+    // Llegar a la última vela con Paso conserva el aviso de fin.
+    let st = await replayState();
+    await fillDate(st.bounds!.last - 4 * 3600_000);
+    await expect.poll(async () => (await replayState()).remaining).toBe(1);
+    await page.click('[data-testid="replay-step"]');
+    await expect(status).toContainText('Fin del historial: el replay terminó.');
+    expect((await replayState()).active).toBe(false);
+
+    // Cambiar de temporalidad mantiene el instante y la tira re-lee cursor/restantes.
+    st = await replayState();
+    const target = st.bounds!.last - 40 * 4 * 3600_000;
+    await fillDate(target);
+    await expect.poll(async () => (await replayState()).cursorTime).toBe(target);
+    await setTimeframeUi(page, '60');
+    await expect
+        .poll(async () => {
+            const x = await replayState();
+            return x.market.timeframe === '60' && x.active && (await status.innerText()).includes(`faltan ${x.remaining} velas`);
+        }, { timeout: 60_000 })
+        .toBe(true);
+    await setTimeframeUi(page, '240');
+    await expect
+        .poll(async () => {
+            const x = await replayState();
+            return x.market.timeframe === '240' && x.active && (await status.innerText()).includes(`faltan ${x.remaining} velas`);
+        }, { timeout: 60_000 })
+        .toBe(true);
+
+    // En multigráfico, activar la otra celda actualiza la tira a esa celda.
+    await page.evaluate(() => window.__ws.setLayout('2h'));
+    await expect.poll(async () => (await replayState()).cells.length).toBe(2);
+    await page.evaluate(() => {
+        const cells = window.__ws.cells();
+        cells[1].setTimeframe('60');
+        window.__ws.setActiveCell(cells[0].id);
+    });
+    await expect
+        .poll(async () => {
+            const x = await replayState();
+            return x.cells[1]!.timeframe === '60' && !!x.cells[1]!.bounds?.last;
+        }, { timeout: 60_000 })
+        .toBe(true);
+    await fillDate(target);
+    await expect.poll(async () => (await replayState()).cells.every((c: any) => c.replay.active)).toBe(true);
+    await page.evaluate(() => window.__ws.setActiveCell(window.__ws.cells()[1].id));
+    await expect
+        .poll(async () => {
+            const x = await replayState();
+            return (await status.innerText()).includes(`faltan ${x.remaining} velas`);
+        }, { timeout: 30_000 })
+        .toBe(true);
+    await page.click('[data-testid="replay-exit"]');
+    await expect.poll(async () => (await replayState()).active).toBe(false);
+
+    // Fecha anterior al historial: ajusta al inicio disponible, pero avisando.
+    await page.evaluate(() => window.__ws.setLayout('1'));
+    await setTimeframeUi(page, 'D');
+    await page.click('[data-action-id="oc.replay"]');
+    await fillDate(Date.UTC(2000, 0, 1));
+    await expect(status).toContainText('anterior al historial disponible', { timeout: 90_000 });
+    expect((await replayState()).active).toBe(true);
+    await page.click('[data-testid="replay-exit"]');
+    await setTimeframeUi(page, '240');
+});
+
 test('30 · lista de seguimiento: precios en vivo, agregar y quitar', async ({ app }) => {
     const { page } = app;
     await openPanel(page, 'Lista de seguimiento');

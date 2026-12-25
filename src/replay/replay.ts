@@ -13,6 +13,9 @@ const SPEEDS: Array<[string, number]> = [
     ['10×', 100],
 ];
 
+const formatWhen = (time: number): string =>
+    new Date(time).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' });
+
 class ReplayStrip {
     readonly root: HTMLElement;
     private undock: ReturnType<WidgetContext['dockStrip']> | null = null;
@@ -21,7 +24,13 @@ class ReplayStrip {
     private readonly speedSel: HTMLSelectElement;
     private readonly dateInput: HTMLInputElement;
     private picking: (() => void) | null = null;
+    private pickingKey: ((e: KeyboardEvent) => void) | null = null;
     private offs: Array<() => void> = [];
+    private chartOffs: Array<() => void> = [];
+    /** Sticky explanation (finished, clamped date, invalid start…) that a plain
+     *  repaint must not erase: stepping onto the last bar emits `replay:end`
+     *  synchronously, and the click handler repaints right after. */
+    private notice: string | null = null;
 
     constructor(private readonly ctx: WidgetContext) {
         this.status = h('span.oc-replay-status', { text: 'Elige el punto de inicio.', 'data-testid': 'replay-status' });
@@ -58,49 +67,114 @@ class ReplayStrip {
 
     open(): void {
         if (this.undock) return;
+        this.notice = null;
         this.undock = this.ctx.dockStrip(this.root, { position: 'above-bottombar' });
         const r = this.replay();
         if (r) {
             this.offs.push(
-                r.on('replay:start', () => this.paint()),
-                r.on('replay:step', () => this.paint()),
+                r.on('replay:start', (e) => {
+                    if (e.clamped) {
+                        const oldest = e.oldest != null ? ` (desde ${formatWhen(e.oldest)})` : '';
+                        this.notice = `La fecha pedida es anterior al historial disponible${oldest}; empieza en la primera zona disponible`;
+                    } else if (e.waiting) {
+                        const oldest = e.oldest != null ? ` (desde ${formatWhen(e.oldest)})` : '';
+                        this.notice = `La fecha pedida es anterior al historial disponible${oldest}; esperando la primera vela`;
+                    } else {
+                        this.notice = null;
+                    }
+                    this.paint();
+                }),
+                r.on('replay:step', () => {
+                    this.notice = null;
+                    this.paint();
+                }),
+                // Play/pause keep a sticky notice (e.g. the clamped-date warning
+                // when seeking while playing); the next revealed bar clears it.
                 r.on('replay:play', () => this.paint()),
                 r.on('replay:pause', () => this.paint()),
                 r.on('replay:end', (e) => {
-                    this.paint(e.reason === 'finished' ? 'Fin del historial: el replay terminó.' : 'Replay finalizado.');
+                    this.notice = e.reason === 'finished' ? 'Fin del historial: el replay terminó.' : 'Replay finalizado.';
+                    this.paint();
                 }),
             );
         }
+        // The strip reports the ACTIVE cell: repaint when that cell changes, when
+        // the layout rebuilds the grid, and when the active chart finishes a
+        // symbol/timeframe switch (the replay carries over, but cursor and
+        // remaining are re-read on the new bars — no replay:* event fires).
+        const ws = workspace();
+        if (ws) {
+            this.offs.push(
+                ws.on('cell:active', () => {
+                    this.bindChartEvents();
+                    this.repaintSoon();
+                }),
+                ws.on('layout:changed', () => {
+                    this.bindChartEvents();
+                    this.repaintSoon();
+                }),
+            );
+        }
+        this.bindChartEvents();
         this.paint();
     }
 
     close(): void {
         this.cancelPick();
         for (const off of this.offs.splice(0)) off();
+        for (const off of this.chartOffs.splice(0)) off();
+        this.notice = null;
         this.undock?.();
         this.undock = null;
     }
 
+    /** Follow the active chart's market switches; rebind when the active cell changes. */
+    private bindChartEvents(): void {
+        for (const off of this.chartOffs.splice(0)) off();
+        const chart = workspace()?.chart ?? this.ctx.chart;
+        this.chartOffs.push(
+            chart.on('market:changed', () => this.repaintSoon()),
+            chart.on('load:end', () => this.repaintSoon()),
+        );
+    }
+
+    private repaintSoon(): void {
+        this.paint();
+        // The replay state can settle a tick after the event (new bars landing,
+        // a cell joining the shared clock): repaint once more on the next tick.
+        setTimeout(() => {
+            if (this.isOpen) this.paint();
+        }, 0);
+    }
+
     private paint(message?: string): void {
+        if (message) this.notice = message;
         const r = this.replay();
         const st = r?.state;
         const playing = !!st?.playing;
         this.playBtn.querySelector('span:last-child')!.textContent = playing ? 'Pausar' : 'Reproducir';
-        if (message) {
-            this.status.textContent = message;
+        if (this.picking) {
+            this.status.textContent = 'Haz clic en la vela desde la que quieres empezar… (Esc para cancelar)';
             return;
         }
         if (!st?.active) {
-            this.status.textContent = 'Elige la vela de inicio (clic en el gráfico) o una fecha.';
+            this.status.textContent = this.notice ?? 'Elige la vela de inicio (clic en el gráfico) o una fecha.';
             return;
         }
-        const when = st.cursorTime ? new Date(st.cursorTime).toLocaleString('es', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
-        this.status.textContent = `${playing ? 'Reproduciendo' : 'En pausa'} · ${when} · faltan ${st.remaining} velas`;
+        if (st.cursorTime == null) {
+            this.status.textContent = 'Cargando las velas del replay…';
+            return;
+        }
+        const base = `${playing ? 'Reproduciendo' : 'En pausa'} · ${formatWhen(st.cursorTime)} · faltan ${st.remaining} velas`;
+        this.status.textContent = this.notice ? `${this.notice} · ${base}` : base;
     }
 
     private pickBar(): void {
-        this.cancelPick();
-        this.status.textContent = 'Haz clic en la vela desde la que quieres empezar…';
+        if (this.picking) {
+            this.cancelPick();
+            this.paint();
+            return;
+        }
         const chart = this.ctx.chart;
         const off = chart.renderer.onClick((e) => {
             if (e.time === null) return;
@@ -108,17 +182,28 @@ class ReplayStrip {
             void this.start(e.time);
         });
         this.picking = off;
+        this.pickingKey = (e: KeyboardEvent) => {
+            if (e.key !== 'Escape') return;
+            e.preventDefault();
+            e.stopPropagation();
+            this.cancelPick();
+            this.paint();
+        };
+        document.addEventListener('keydown', this.pickingKey, true);
+        this.paint();
     }
 
     private cancelPick(): void {
         this.picking?.();
         this.picking = null;
+        if (this.pickingKey) document.removeEventListener('keydown', this.pickingKey, true);
+        this.pickingKey = null;
     }
 
     private async startFromDate(): Promise<void> {
         const t = Date.parse(this.dateInput.value);
         if (!Number.isFinite(t)) {
-            this.status.textContent = 'Fecha inválida.';
+            this.paint('Fecha inválida.');
             return;
         }
         await this.start(t);
@@ -127,6 +212,11 @@ class ReplayStrip {
     private async start(from: number): Promise<void> {
         const r = this.replay();
         if (!r) return;
+        const bounds = r.bounds;
+        if (bounds && from >= bounds.last) {
+            this.paint(`No hay velas posteriores a esa fecha: la última es ${formatWhen(bounds.last)}. Elige una anterior.`);
+            return;
+        }
         try {
             await r.start({ from });
             this.paint();
