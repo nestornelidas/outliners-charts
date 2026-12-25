@@ -3,7 +3,7 @@
 Este repositorio es un fork de
 [outlinersclub-cpu/outliners-charts](https://github.com/outlinersclub-cpu/outliners-charts),
 creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
-(PR #1 a #26; el #10 no se fusionó y quedó superado por el #11):
+(PR #1 a #27; el #10 no se fusionó y quedó superado por el #11):
 
 > **Regla de mantenimiento:** cada actualización que se fusione debe añadir su
 > novedad a este fichero (`CHANGELOG.md`) antes de darse por publicada.
@@ -83,6 +83,14 @@ creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
   por nombre de empresa; si Yahoo no responde, queda el catálogo. Un código
   mal escrito (p. ej. «EURMEX» por EUR/MXN) no devuelve nada: el buscador no
   corrige lo tecleado (PR #22).
+
+### Bar Replay
+- **Tira de Bar Replay corregida**: el estado se actualiza al cambiar de
+  temporalidad o de celda activa en multigráfico; llegar a la última vela con
+  «Paso» conserva el aviso de fin; una fecha futura o en la última vela explica
+  que no hay velas posteriores; una fecha anterior al historial avisa de que se
+  ajusta al inicio disponible y desde cuándo hay datos; y Esc —o volver a pulsar
+  «Elegir vela»— cancela la elección de vela (PR #27).
 
 ### Registro de novedades
 - Esta sección «Cambios desde el fork original» en el README, con la regla de
