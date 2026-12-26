@@ -24,6 +24,8 @@ export interface YahooPayload {
     previousClose?: number;
     bars: YahooBar[];
     stale?: boolean;
+    /** 'bme' for the IBEX Medium/Small Cap daily history served from BME (below). */
+    source?: string;
 }
 
 const INTERVALS = new Set(['1m', '2m', '5m', '15m', '30m', '60m', '90m', '1d', '5d', '1wk', '1mo', '3mo']);
@@ -161,6 +163,157 @@ async function fetchYahoo(symbol: string, interval: string, range: string): Prom
     throw new Error(lastError || 'Yahoo Finance no respondió.');
 }
 
+// ── IBEX Medium / Small Cap daily history from BME ───────────────────────────
+// Yahoo only serves ONE daily/weekly/monthly bar for INDC.MC / INDS.MC (its
+// intraday bars are fine), so those two indices had no analysable history.
+// BME's own website loads its historical chart from a public, keyless service
+// (apiweb.bolsasymercados.es) with 5 years of daily OHLC by ISIN; weekly and
+// monthly bars are aggregated from that daily series here. Intraday keeps
+// coming from Yahoo, and Yahoo's latest daily bar is merged in so today's
+// session still updates before BME publishes the official close. If BME
+// fails, getYahoo falls back to Yahoo (the single bar) marked stale.
+const BME_INDICES: Record<string, { isin: string; name: string }> = {
+    'INDC.MC': { isin: 'ES0SI0000013', name: 'IBEX MEDIUM CAP' },
+    'INDS.MC': { isin: 'ES0SI0000021', name: 'IBEX SMALL CAP' },
+};
+const BME_INTERVALS = new Set(['1d', '1wk', '1mo', '3mo']);
+
+/** 09:00 Europe/Madrid on a YYYYMMDD date, as ms epoch (CET/CEST by EU rules). */
+function madridOpenMs(yyyymmdd: string): number {
+    const y = Number(yyyymmdd.slice(0, 4));
+    const m = Number(yyyymmdd.slice(4, 6));
+    const d = Number(yyyymmdd.slice(6, 8));
+    const lastSunday = (year: number, month: number): number => {
+        const last = new Date(Date.UTC(year, month, 0));
+        return last.getUTCDate() - last.getUTCDay();
+    };
+    const cest =
+        (m > 3 && m < 10) ||
+        (m === 3 && d > lastSunday(y, 3)) ||
+        (m === 10 && d < lastSunday(y, 10));
+    return Date.UTC(y, m - 1, d, 9 - (cest ? 2 : 1));
+}
+
+function yyyymmdd(date: Date): string {
+    return date.toISOString().slice(0, 10).replaceAll('-', '');
+}
+
+interface BmeRow {
+    date?: string;
+    open?: number;
+    high?: number;
+    low?: number;
+    close?: number;
+}
+
+async function fetchBmeDaily(isin: string): Promise<YahooBar[]> {
+    const now = new Date();
+    const from = `${now.getUTCFullYear() - 6}0101`;
+    const to = yyyymmdd(new Date(now.getTime() + 24 * 60 * 60 * 1000));
+    const params = new URLSearchParams({ pageSize: '0', page: '0', ISIN: isin, from, to, type: 'V' });
+    const res = await fetch(`https://apiweb.bolsasymercados.es/Market/v1/EQ/HistoricalIndicesPrices?${params}`, {
+        headers: {
+            'User-Agent': UA,
+            Accept: 'application/json, text/plain, */*',
+            'Accept-Language': 'es-ES,es;q=0.9,en;q=0.8',
+            Origin: 'https://www.bolsasymercados.es',
+            Referer: 'https://www.bolsasymercados.es/',
+        },
+        signal: AbortSignal.timeout(20_000),
+    });
+    if (!res.ok) throw new Error(`BME respondió ${res.status} al pedir el histórico del índice.`);
+    const body = (await res.json()) as { data?: BmeRow[] };
+    const byDate = new Map<string, YahooBar>();
+    for (const row of body.data ?? []) {
+        if (!row.date || !/^\d{8}$/.test(row.date)) continue;
+        const { open, high, low, close } = row;
+        if (open == null || high == null || low == null || close == null) continue;
+        byDate.set(row.date, { time: madridOpenMs(row.date), open, high, low, close });
+    }
+    const bars = [...byDate.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([, bar]) => bar);
+    if (!bars.length) throw new Error('BME no devolvió histórico para el índice.');
+    return bars;
+}
+
+/** Replace/append the latest session with Yahoo's daily bar (live before BME closes). */
+async function mergeYahooLatest(symbol: string, bars: YahooBar[]): Promise<YahooBar[]> {
+    try {
+        const yahoo = await fetchYahoo(symbol, '1d', '5d');
+        const latest = yahoo.bars[yahoo.bars.length - 1];
+        if (!latest) return bars;
+        const madridDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Madrid' })
+            .format(new Date(latest.time))
+            .replaceAll('-', '');
+        const bar: YahooBar = {
+            time: madridOpenMs(madridDate),
+            open: latest.open,
+            high: latest.high,
+            low: latest.low,
+            close: latest.close,
+        };
+        const last = bars[bars.length - 1]!;
+        if (bar.time > last.time) return [...bars, bar];
+        if (bar.time === last.time) return [...bars.slice(0, -1), bar];
+        return bars;
+    } catch {
+        return bars; // BME history alone is still the point of this source.
+    }
+}
+
+function aggregateBme(daily: YahooBar[], interval: string): YahooBar[] {
+    if (interval === '1d') return daily;
+    const out: YahooBar[] = [];
+    for (const bar of daily) {
+        const date = new Date(bar.time);
+        const y = date.getUTCFullYear();
+        const m = date.getUTCMonth();
+        let bucket: string;
+        if (interval === '1wk') {
+            const monday = new Date(Date.UTC(y, m, date.getUTCDate() - ((date.getUTCDay() + 6) % 7)));
+            bucket = yyyymmdd(monday);
+        } else if (interval === '1mo') {
+            bucket = `${y}${String(m + 1).padStart(2, '0')}01`;
+        } else {
+            bucket = `${y}${String(Math.floor(m / 3) * 3 + 1).padStart(2, '0')}01`;
+        }
+        const time = madridOpenMs(bucket);
+        const last = out[out.length - 1];
+        if (last && last.time === time) {
+            last.high = Math.max(last.high, bar.high);
+            last.low = Math.min(last.low, bar.low);
+            last.close = bar.close;
+        } else {
+            out.push({ ...bar, time });
+        }
+    }
+    return out;
+}
+
+const RANGE_DAYS: Record<string, number> = {
+    '1d': 2, '5d': 7, '1mo': 32, '3mo': 95, '6mo': 190, '1y': 370, '2y': 740, '5y': 1900,
+};
+
+async function fetchBme(symbol: string, interval: string, range: string): Promise<YahooPayload> {
+    const index = BME_INDICES[symbol]!;
+    const daily = await mergeYahooLatest(symbol, await fetchBmeDaily(index.isin));
+    let bars = aggregateBme(daily, interval);
+    const days = RANGE_DAYS[range];
+    if (days != null) bars = bars.filter((b) => b.time >= Date.now() - days * 24 * 60 * 60 * 1000);
+    if (range === 'ytd') bars = bars.filter((b) => new Date(b.time).getUTCFullYear() === new Date().getUTCFullYear());
+    if (!bars.length) throw new Error(`BME no tiene velas de «${symbol}» en ese rango.`);
+    return {
+        symbol,
+        currency: 'EUR',
+        exchange: 'Bolsa de Madrid',
+        timezone: 'Europe/Madrid',
+        instrumentType: 'INDEX',
+        regularMarketPrice: daily[daily.length - 1]!.close,
+        previousClose: daily[daily.length - 2]?.close,
+        bars,
+        source: 'bme',
+    };
+}
+
 // ── Symbol search ─────────────────────────────────────────────────────────────
 // Yahoo's unofficial search endpoint (no API key), so the pickers can find real
 // symbols beyond the curated catalog in src/market/yahoo.ts (UUUU, CASH.MC…).
@@ -290,9 +443,13 @@ export async function getYahoo(symbolRaw: string, interval: string, range: strin
     if (hit && Date.now() < hit.until) return hit.payload;
     const pending = inflight.get(key);
     if (pending) return pending;
-    const promise = fetchYahoo(symbol, interval, range)
+    const bme = BME_INDICES[symbol] != null && BME_INTERVALS.has(interval);
+    const fetched = bme
+        ? fetchBme(symbol, interval, range).catch(async () => ({ ...(await fetchYahoo(symbol, interval, range)), stale: true }))
+        : fetchYahoo(symbol, interval, range);
+    const promise = fetched
         .then((payload) => {
-            cache.set(key, { until: Date.now() + ttlMs(interval), payload });
+            cache.set(key, { until: Date.now() + (bme ? 5 * 60_000 : ttlMs(interval)), payload });
             return payload;
         })
         .catch((err: unknown) => {

@@ -20,9 +20,9 @@ const stock = (ticker: string, name: string, currency = 'USD'): CatalogEntry => 
     type: 'stock',
     currency,
 });
-const index = (ticker: string, name: string, currency: string): CatalogEntry => ({
+const index = (ticker: string, name: string, currency: string, source = 'Yahoo (puede ir con retraso)'): CatalogEntry => ({
     ticker,
-    description: `${name} · índice · Yahoo (puede ir con retraso)`,
+    description: `${name} · índice · ${source}`,
     type: 'index',
     currency,
 });
@@ -47,6 +47,10 @@ export const YAHOO_CATALOG: CatalogEntry[] = [
     forex('NZDUSD'), forex('EURCHF'), forex('GBPJPY'), forex('USDMXN'),
     // Índices
     index('^IBEX', 'IBEX 35', 'EUR'),
+    // Yahoo solo da una vela diaria de estos dos: el histórico diario/semanal/
+    // mensual viene de BME en el proxy (api/_yahoo.ts), el intradía de Yahoo.
+    index('INDC.MC', 'IBEX Medium Cap', 'EUR', 'BME en diario/semanal/mensual, Yahoo en intradía'),
+    index('INDS.MC', 'IBEX Small Cap', 'EUR', 'BME en diario/semanal/mensual, Yahoo en intradía'),
     index('^GSPC', 'S&P 500', 'USD'),
     index('^IXIC', 'Nasdaq Composite', 'USD'),
     index('^NDX', 'Nasdaq-100', 'USD'),
@@ -202,7 +206,7 @@ async function load(ticker: string, m: Mapping): Promise<Payload> {
         throw new Error(body.error ?? `El servidor de datos respondió ${res.status} para YAHOO:${ticker}.`);
     }
     if (body.stale) {
-        tellOnce(`stale:${ticker}`, `Yahoo Finance no respondió (posible límite 429): se muestra la última copia guardada de ${ticker}.`, 'info');
+        tellOnce(`stale:${ticker}`, `La fuente de datos no respondió: se muestra la última copia guardada de ${ticker}.`, 'info');
     }
     return body as Payload;
 }
