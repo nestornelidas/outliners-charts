@@ -175,6 +175,25 @@ test('03c · IBEX Medium/Small Cap: histórico diario/semanal/mensual desde BME'
     }
 });
 
+
+test('03d · «Acerca de»: fuentes, sin fila Datos .MC, versión y registro de cambios', async ({ app }) => {
+    const { page } = app;
+    app.allowErrors(/ERR_TUNNEL_CONNECTION_FAILED|tunnel via proxy/);
+    await page.locator('button', { hasText: /^Gráficos$/ }).first().click();
+    const about = page.locator('[data-slot="dialog-content"]', { hasText: 'Acerca de Gráficos' });
+    await expect(about).toBeVisible();
+    expect((await about.boundingBox())!.width).toBeGreaterThan(700);
+    await expect(about).toContainText('Yahoo Finance');
+    await expect(about).toContainText('BME para el histórico diario del IBEX Medium Cap');
+    await expect(about).toContainText('v1.0.');
+    await expect(about).not.toContainText('Datos .MC');
+    await about.locator('[data-testid="oc-changelog-btn"]').click();
+    const changelog = page.locator('.oc-changelog-dialog');
+    await expect(changelog).toBeVisible();
+    await expect(changelog).toContainText('IBEX Medium Cap y Small Cap con histórico');
+    await page.keyboard.press('Escape');
+});
+
 test('04 · todas las temporalidades (1m … 1M) cargan', async ({ app }) => {
     test.setTimeout(420_000); // 15 real loads in a row
     const { page } = app;
@@ -421,6 +440,57 @@ test('11c · barra de herramientas favoritas: estrella, clic que arma, persiste 
     await expect(hlineBtn).toHaveCount(0);
     await expect(bar).toBeHidden();
     await page.keyboard.press('Escape');
+});
+
+
+test('11f · favoritas: Medir/Borrador con estrella, barra arrastrable y sin sincronizar dibujos', async ({ app }) => {
+    const { page } = app;
+    app.allowErrors(/ERR_TUNNEL_CONNECTION_FAILED|tunnel via proxy/);
+    const bar = page.locator('[data-testid="fav-tools"]');
+    // La sincronización de dibujos entre gráficos está oculta.
+    await expect(page.locator('button[aria-label="Sincronizar dibujos en todos los gráficos"]')).toBeHidden();
+
+    // Marcar Medir y Borrador con su estrella: aparecen en la barra.
+    await page.locator('[data-testid="fav-function-star"][data-mode="measure"]').first().click({ force: true });
+    await page.locator('[data-testid="fav-function-star"][data-mode="eraser"]').first().click({ force: true });
+    await expect(bar).toBeVisible();
+    const measureBtn = page.locator('[data-testid="fav-function"][data-mode="measure"]');
+    const eraserBtn = page.locator('[data-testid="fav-function"][data-mode="eraser"]');
+    await expect(measureBtn).toBeVisible();
+    await expect(eraserBtn).toBeVisible();
+
+    // Clic en la barra activa el modo; otro clic lo desactiva.
+    await measureBtn.click();
+    expect(await page.evaluate(() => window.__ws.chart.drawings.getMode())).toBe('measure');
+    await expect(measureBtn).toHaveAttribute('aria-pressed', 'true');
+    await measureBtn.click();
+    expect(await page.evaluate(() => window.__ws.chart.drawings.getMode())).toBeNull();
+    await eraserBtn.click();
+    expect(await page.evaluate(() => window.__ws.chart.drawings.getMode())).toBe('eraser');
+    await page.keyboard.press('Escape');
+
+    // Arrastrar la barra por el asa la mueve y recuerda la posición al recargar.
+    const handle = page.locator('[data-testid="fav-tools-handle"]');
+    const before = (await bar.boundingBox())!;
+    const hb = (await handle.boundingBox())!;
+    await page.mouse.move(hb.x + hb.width / 2, hb.y + hb.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(hb.x + 320, hb.y + 160, { steps: 10 });
+    await page.mouse.up();
+    const moved = (await bar.boundingBox())!;
+    expect(moved.x).toBeGreaterThan(before.x + 200);
+    expect(moved.y).toBeGreaterThan(before.y + 80);
+    await page.reload();
+    await waitReady(page);
+    await expect(measureBtn).toBeVisible();
+    const afterReload = (await bar.boundingBox())!;
+    expect(Math.abs(afterReload.x - moved.x)).toBeLessThan(3);
+    expect(Math.abs(afterReload.y - moved.y)).toBeLessThan(3);
+
+    // Doble clic en el asa la devuelve a su sitio por defecto.
+    await handle.dblclick();
+    const reset = (await bar.boundingBox())!;
+    expect(Math.abs(reset.x - before.x)).toBeLessThan(3);
 });
 
 test('11d · Shift+clic sobre una línea horizontal mide desde ahí, no la selecciona ni la mueve', async ({ app }) => {

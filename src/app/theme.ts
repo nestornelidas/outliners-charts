@@ -5,6 +5,7 @@ import { registerWidgetAction, type WidgetContext } from '@luxalgo/vela/plugin';
 import { Dialog } from '@luxalgo/vela/ui';
 import { workspace, VERSIONS } from './app';
 import { load, save } from './storage';
+import CHANGELOG from '../../CHANGELOG.md?raw';
 
 export type ThemeMode = 'dark' | 'light';
 export const THEME_IDS: Record<ThemeMode, string> = { dark: 'graficos-dark', light: 'graficos-light' };
@@ -93,7 +94,11 @@ function aboutDialog(ctx: WidgetContext): void {
     body.className = 'oc-about';
     body.innerHTML = `
       <div class="oc-about-head"><span class="oc-about-logo"></span><div><b>Gráficos</b><small>v${VERSIONS.app} · uso personal, no comercial</small></div></div>
-      <p>Plataforma personal de análisis técnico. Datos de mercado públicos de Binance, Coinbase y Hyperliquid (sin claves de API).</p>
+      <p>Plataforma personal de análisis técnico. Datos de mercado públicos, sin claves de API:
+      Binance, Coinbase y Hyperliquid para cripto; Yahoo Finance para acciones, índices, materias
+      primas y forex; BME para el histórico diario del IBEX Medium Cap y el Small Cap; y fuentes
+      oficiales (Reserva Federal/FRED y FMI) para las series macro.</p>
+      <p><button type="button" class="oc-btn" data-testid="oc-changelog-btn">Ver registro de cambios</button></p>
       <table class="oc-kv">
         <tr><td>Motor de gráficos</td><td>Vela™ ${VERSIONS.vela} (LuxAlgo, Apache-2.0)</td></tr>
         <tr><td>Motor de scripts</td><td>PineTS ${VERSIONS.pinets} (LuxAlgo, AGPL-3.0)</td></tr>
@@ -115,7 +120,6 @@ function aboutDialog(ctx: WidgetContext): void {
           <tr><td>Listas de seguimiento</td><td><b>Sin límite</b></td><td>1</td></tr>
           <tr><td>Alertas</td><td><b>Sin límite*</b></td><td>3</td></tr>
           <tr><td>Histórico</td><td>Desde 2000</td><td><b>5.000 velas</b></td></tr>
-          <tr><td>Datos .MC</td><td><b>Aprox. 1 min</b></td><td>Retraso 15 min</td></tr>
           <tr><td>Publicidad</td><td><b>No</b></td><td>Sí</td></tr>
           <tr><td>Cookies de seguimiento</td><td><b>No</b></td><td>Sí</td></tr>
           <tr><td>Pine Script</td><td>Parcial</td><td><b>Completo</b></td></tr>
@@ -126,7 +130,56 @@ function aboutDialog(ctx: WidgetContext): void {
       </table>
       <p class="oc-muted">* Solo con la app abierta.<br>
       ** Comparativa a 22 de diciembre de 2026; TradingView podría modificar las limitaciones de su software en el futuro.</p>`;
-    const dlg = new Dialog({ title: 'Acerca de Gráficos', content: body, host: ctx.host, closeOnBackdrop: true, onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300) });
+    body.querySelector('[data-testid="oc-changelog-btn"]')?.addEventListener('click', () => changelogDialog(ctx));
+    const dlg = new Dialog({ title: 'Acerca de Gráficos', content: body, host: ctx.host, className: 'oc-about-dialog', closeOnBackdrop: true, onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300) });
+    dlg.show();
+}
+
+/** Minimal Markdown rendering for CHANGELOG.md (headings, bullets, bold, code, links). */
+function changelogHtml(md: string): string {
+    const inline = (text: string): string =>
+        text
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/\*\*([^*]+)\*\*/g, '<b>$1</b>')
+            .replace(/`([^`]+)`/g, '<code>$1</code>')
+            .replace(/\[([^\]]+)\]\((https:[^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener noreferrer">$1</a>');
+    const out: string[] = [];
+    let list = false;
+    const closeList = (): void => {
+        if (list) out.push('</ul>');
+        list = false;
+    };
+    for (const raw of md.split('\n')) {
+        const line = raw.trim();
+        if (!line) {
+            closeList();
+        } else if (line.startsWith('### ')) {
+            closeList();
+            out.push(`<h3>${inline(line.slice(4))}</h3>`);
+        } else if (line.startsWith('# ')) {
+            closeList();
+            out.push(`<h2>${inline(line.slice(2))}</h2>`);
+        } else if (line.startsWith('- ')) {
+            if (!list) out.push('<ul>');
+            list = true;
+            out.push(`<li>${inline(line.slice(2))}`);
+        } else if (list && out.length && out[out.length - 1]!.startsWith('<li>')) {
+            out[out.length - 1] += ` ${inline(line)}`;
+        } else {
+            closeList();
+            out.push(`<p>${inline(line.replace(/^>\s*/, ''))}</p>`);
+        }
+    }
+    closeList();
+    return out.join('\n');
+}
+
+function changelogDialog(ctx: WidgetContext): void {
+    const body = document.createElement('div');
+    body.className = 'oc-changelog';
+    body.innerHTML = changelogHtml(CHANGELOG);
+    const dlg = new Dialog({ title: `Registro de cambios · v${VERSIONS.app}`, content: body, host: ctx.host, className: 'oc-changelog-dialog', closeOnBackdrop: true, onOpenChange: (o) => !o && setTimeout(() => dlg.destroy(), 300) });
     dlg.show();
 }
 
