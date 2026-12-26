@@ -57,7 +57,8 @@ export function registerOrderbookHeatmap(): void {
             scale: { palette: 'turbo', transform: 'log', robust: [0.05, 0.99], below: 'hide' },
             format: (v) => `${new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 }).format(v)} USDT`,
         }),
-        isSupported: (symbol) => spotSymbol(symbol) !== null,
+        // Sin isSupported: debe aparecer siempre en el buscador; si el símbolo
+        // no es spot de Binance, la fuente queda en reposo sin pintar.
         source(ctx: HeatmapSourceContext) {
             const symbol = spotSymbol(ctx.symbol);
             if (!symbol || !ctx.live) {
