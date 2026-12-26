@@ -16,6 +16,7 @@ import { ES_EXTRA } from './app/locale-es-extra';
 import { PineWorkerEngine } from '@luxalgo/vela-pinets';
 import { setWorkspace } from './app/app';
 import { registerDrawingsBySymbol } from './app/drawings-by-symbol';
+import { registerVolumeVisibility } from './app/volume-visibility';
 import { registerFavoriteTools } from './app/favorite-tools';
 import { registerShiftMeasure } from './app/shift-measure';
 import { registerToolDefaultsByTimeframe } from './app/tool-defaults-by-timeframe';
@@ -101,6 +102,7 @@ const ws = new VelaWorkspace('#app', {
 });
 setWorkspace(ws);
 registerDrawingsBySymbol(ws);
+registerVolumeVisibility(ws);
 registerFavoriteTools(ws);
 registerShiftMeasure(ws);
 registerToolDefaultsByTimeframe(ws);
