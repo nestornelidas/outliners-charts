@@ -80,7 +80,7 @@ export async function openIndicatorPicker(ctx: WidgetContext): Promise<void> {
         return;
     }
     const all = await entries(ctx);
-    let category = 'Todos';
+    let category = 'Favoritos';
     let query = '';
     const favs = favorites();
 
