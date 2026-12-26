@@ -35,7 +35,7 @@ export function registerOrderbookHeatmap(): void {
                 key: 'franja',
                 title: 'Franja de precio (% del precio)',
                 type: 'string',
-                defval: '0.1',
+                defval: '0.25',
                 options: ['0.05', '0.1', '0.25', '0.5', '1'],
                 tooltip: 'Altura de cada bloque del heatmap. Al cambiarla, el heatmap acumulado se reinicia.',
             },
@@ -49,10 +49,12 @@ export function registerOrderbookHeatmap(): void {
         grid: { bucket: 'sum', aggregate: 'max', maxColumns: 3000 },
         view: (inputs) => ({
             mark: 'tiles',
-            opacity: 0.92,
-            gap: [1, 1],
-            extendLast: true,
-            profile: inputs.perfil === false ? false : { width: 0.16 },
+            opacity: 0.88,
+            gap: [0, 0],
+            // Sin extendLast: la columna es solo la vela en curso; estirarla
+            // hasta el borde tapaba el perfil y parecía liquidez futura.
+            extendLast: false,
+            profile: inputs.perfil === false ? false : { width: 0.22 },
             colorbar: { position: 'top-right', title: 'Liquidez (USDT)' },
             scale: { palette: 'turbo', transform: 'log', robust: [0.05, 0.99], below: 'hide' },
             format: (v) => `${new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 }).format(v)} USDT`,
@@ -82,7 +84,7 @@ export function registerOrderbookHeatmap(): void {
 
             const franjaPct = (): number => {
                 const v = Number(ctx.inputs.franja);
-                return Number.isFinite(v) && v > 0 ? v : 0.1;
+                return Number.isFinite(v) && v > 0 ? v : 0.25;
             };
 
             const ensureRows = (): boolean => {
