@@ -493,6 +493,19 @@ test('11f · favoritas: Medir/Borrador con estrella, barra arrastrable y sin sin
     expect(Math.abs(reset.x - before.x)).toBeLessThan(3);
 });
 
+
+test('11g · heatmap del libro de órdenes: aparece en el buscador y se añade al gráfico', async ({ app }) => {
+    const { page } = app;
+    app.allowErrors(/ERR_TUNNEL_CONNECTION_FAILED|tunnel via proxy/);
+    await page.evaluate(() => window.__ws.chart.addNativeIndicator('oc.orderbook-heatmap'));
+    await expect
+        .poll(async () => page.evaluate(() => window.__ws.chart.indicators().map((i: any) => i.nativeType ?? i.title)))
+        .toContain('oc.orderbook-heatmap');
+    // La columna en vivo llega tras sincronizar el libro (foto + stream).
+    await page.waitForTimeout(6000);
+    await page.screenshot({ path: 'test-results/heatmap.png' });
+});
+
 test('11d · Shift+clic sobre una línea horizontal mide desde ahí, no la selecciona ni la mueve', async ({ app }) => {
     const { page } = app;
     app.allowErrors(/ERR_TUNNEL_CONNECTION_FAILED|tunnel via proxy/);

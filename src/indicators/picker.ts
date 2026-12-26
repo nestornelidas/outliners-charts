@@ -23,7 +23,7 @@ put('Tendencia', ['supertrend', 'ichimoku-cloud', 'parabolic-sar', 'average-dire
 put('Momentum', ['rsi', 'stochastic', 'stochastic-rsi', 'macd', 'ppo', 'awesome-oscillator', 'accelerator-oscillator', 'commodity-channel-index', 'williams-percent-r', 'chande-momentum-oscillator', 'connors-rsi', 'fisher-transform', 'trix', 'true-strength-index', 'smi-ergodic', 'schaff-trend-cycle', 'know-sure-thing', 'coppock-curve', 'detrended-price-oscillator', 'rate-of-change', 'momentum', 'ultimate-oscillator', 'relative-vigor-index', 'balance-of-power', 'elder-ray', 'ttm-squeeze', 'accumulative-swing-index', 'rank-correlation-index']);
 put('Volatilidad', ['average-true-range', 'historical-volatility', 'volatility-close-to-close', 'volatility-ohlc', 'volatility-zero-trend', 'chaikin-volatility', 'mass-index', 'standard-deviation', 'standard-error', 'ulcer-index', 'relative-volatility-index', 'volatility-index', 'bandwidth', 'percent-b']);
 put('Bandas y canales', ['bollinger-bands', 'keltner-channels', 'donchian-channels', 'moving-average-channel', 'standard-error-bands', 'ma-envelope']);
-put('Volumen', ['volume', 'vpvr', 'vwap', 'on-balance-volume', 'net-volume', 'accumulation-distribution', 'chaikin-money-flow', 'chaikin-oscillator', 'ease-of-movement', 'force-index', 'klinger-oscillator', 'money-flow-index', 'negative-volume-index', 'positive-volume-index', 'price-volume-trend', 'volume-oscillator', 'pvo', 'volume-flow-indicator', 'intraday-intensity']);
+put('Volumen', ['oc.orderbook-heatmap', 'volume', 'vpvr', 'vwap', 'on-balance-volume', 'net-volume', 'accumulation-distribution', 'chaikin-money-flow', 'chaikin-oscillator', 'ease-of-movement', 'force-index', 'klinger-oscillator', 'money-flow-index', 'negative-volume-index', 'positive-volume-index', 'price-volume-trend', 'volume-oscillator', 'pvo', 'volume-flow-indicator', 'intraday-intensity']);
 
 const ACRONYMS: Record<string, string> = {
     sma: 'SMA MA simple', ema: 'EMA exponencial', rma: 'RMA SMMA Wilder', 'moving-average': 'MA media móvil WMA HMA VWMA DEMA TEMA ALMA KAMA LSMA',
@@ -33,7 +33,7 @@ const ACRONYMS: Record<string, string> = {
     'ultimate-oscillator': 'UO', 'awesome-oscillator': 'AO', 'stochastic-rsi': 'StochRSI Stoch RSI', stochastic: 'Stoch estocástico', trix: 'TRIX',
     'keltner-channels': 'KC Keltner', 'donchian-channels': 'DC Donchian', 'bollinger-bands': 'BB Bollinger', bandwidth: 'BBW ancho Bollinger',
     'historical-volatility': 'HV', 'standard-deviation': 'StdDev desviación', vpvr: 'VRVP Volume Profile perfil de volumen', 'pivot-points': 'Pivots pivotes',
-    momentum: 'MOM', rsi: 'RSI', macd: 'MACD', supertrend: 'SuperTrend', aroon: 'Aroon', 'percent-b': '%B', volume: 'Volumen Vol',
+    'oc.orderbook-heatmap': 'heatmap libro ordenes orderbook liquidez muros binance spot', momentum: 'MOM', rsi: 'RSI', macd: 'MACD', supertrend: 'SuperTrend', aroon: 'Aroon', 'percent-b': '%B', volume: 'Volumen Vol',
 };
 
 /** Presets of the native `moving-average` (its `maType` input) and other aliases. */
