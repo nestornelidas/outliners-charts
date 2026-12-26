@@ -151,6 +151,30 @@ test('03b · buscador: valores reales de Yahoo fuera del catálogo (UUUU, CASH.M
     await expect(page.locator('.oc-suggest-item[data-symbol="FX:EURMXN"]')).toHaveCount(0);
 });
 
+
+test('03c · IBEX Medium/Small Cap: histórico diario/semanal/mensual desde BME', async ({ request }) => {
+    // Yahoo serves a single daily bar for INDC.MC/INDS.MC; the proxy must
+    // bring ~5 years of BME daily history and aggregate weekly/monthly.
+    const barsOf = async (symbol: string, interval: string, range: string) => {
+        const res = await request.get(`/api/yahoo?symbol=${symbol}&interval=${interval}&range=${range}`);
+        test.skip(!res.ok(), `El proxy de datos no respondió (${res.status()})`);
+        const body = (await res.json()) as { bars?: Array<{ time: number; close: number }>; source?: string };
+        return body;
+    };
+    for (const symbol of ['INDS.MC', 'INDC.MC']) {
+        const daily = await barsOf(symbol, '1d', '10y');
+        expect(daily.source).toBe('bme');
+        expect(daily.bars!.length).toBeGreaterThan(1000);
+        const weekly = await barsOf(symbol, '1wk', '10y');
+        expect(weekly.bars!.length).toBeGreaterThan(200);
+        const monthly = await barsOf(symbol, '1mo', 'max');
+        expect(monthly.bars!.length).toBeGreaterThanOrEqual(55);
+        // Aggregated closes must end at the same last close as the daily series.
+        expect(weekly.bars!.at(-1)!.close).toBeCloseTo(daily.bars!.at(-1)!.close, 6);
+        expect(monthly.bars!.at(-1)!.close).toBeCloseTo(daily.bars!.at(-1)!.close, 6);
+    }
+});
+
 test('04 · todas las temporalidades (1m … 1M) cargan', async ({ app }) => {
     test.setTimeout(420_000); // 15 real loads in a row
     const { page } = app;
