@@ -56,7 +56,7 @@ export function registerOrderbookHeatmap(): void {
             extendLast: false,
             profile: inputs.perfil === false ? false : { width: 0.22 },
             colorbar: { position: 'top-right', title: 'Liquidez (USDT)' },
-            scale: { palette: 'turbo', transform: 'log', robust: [0.05, 0.99], below: 'hide' },
+            scale: { palette: 'turbo', transform: 'sqrt', robust: [0.7, 0.995], below: 'hide' },
             format: (v) => `${new Intl.NumberFormat('es-ES', { notation: 'compact', maximumFractionDigits: 1 }).format(v)} USDT`,
         }),
         // Sin isSupported: debe aparecer siempre en el buscador; si el símbolo
@@ -106,9 +106,13 @@ export function registerOrderbookHeatmap(): void {
                 const prev = bars[bars.length - 2];
                 const barMs = prev ? Math.max(1, last.time - prev.time) : 60_000;
                 const levels: number[] = [];
+                // Solo ±5 % del precio: fuera hay órdenes a precios absurdos
+                // que ensucian la escala y no significan nada para el precio.
+                const min = last.close * 0.95;
+                const max = last.close * 1.05;
                 for (const book of [bids, asks]) {
                     for (const [price, qty] of book) {
-                        if (qty > 0) levels.push(price, price * qty);
+                        if (qty > 0 && price >= min && price <= max) levels.push(price, price * qty);
                     }
                 }
                 if (!levels.length) return;
