@@ -1,7 +1,7 @@
 {
   "name": "graficos",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.31",
   "description": "Gráficos: plataforma personal de análisis técnico (Vela + PineTS), uso personal.",
   "type": "module",
   "license": "AGPL-3.0-only",

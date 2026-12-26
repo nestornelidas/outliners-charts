@@ -341,9 +341,38 @@ textarea.oc-input {
 }
 
 /* about */
+.vela-dialog.oc-about-dialog,
+.vela-dialog.oc-changelog-dialog {
+    width: min(760px, 94vw);
+    max-width: 94vw;
+}
 .oc-about {
-    max-width: 520px;
     line-height: 1.5;
+}
+.oc-changelog {
+    line-height: 1.5;
+    font-size: 13px;
+    max-height: 70vh;
+    overflow-y: auto;
+    padding-right: 6px;
+}
+.oc-changelog h2 {
+    font-size: 16px;
+    margin: 4px 0 8px;
+}
+.oc-changelog h3 {
+    font-size: 14px;
+    margin: 16px 0 6px;
+}
+.oc-changelog ul {
+    margin: 6px 0;
+    padding-left: 18px;
+}
+.oc-changelog li {
+    margin: 4px 0;
+}
+.oc-changelog a {
+    color: var(--vela-accent, var(--oc-accent));
 }
 .oc-about-head {
     display: flex;
@@ -1118,6 +1147,50 @@ html[data-oc-theme='light'] .vela-widget-topbar [data-action-id='oc.brand'] {
 .oc-favtool-icon svg {
     width: 22px;
     height: 22px;
+}
+/* Asa para arrastrar la barra de favoritas; doble clic vuelve a su sitio. */
+.oc-favtools-handle {
+    display: grid;
+    place-items: center;
+    width: 34px;
+    height: 18px;
+    color: var(--vela-fg-muted, #8a93ad);
+    cursor: grab;
+    touch-action: none;
+    flex: none;
+}
+.oc-favtools-handle:active {
+    cursor: grabbing;
+}
+/* Estrella para marcar Medir/Borrador como favoritos, sobre su botón. */
+.vela-dtb-btn.oc-fav-host {
+    position: relative;
+}
+.oc-fav-star {
+    position: absolute;
+    top: 1px;
+    right: 1px;
+    display: grid;
+    place-items: center;
+    width: 14px;
+    height: 14px;
+    color: var(--vela-fg-muted, #8a93ad);
+    opacity: 0;
+    cursor: pointer;
+    z-index: 2;
+}
+.vela-dtb-btn.oc-fav-host:hover .oc-fav-star,
+.oc-fav-star.on {
+    opacity: 1;
+}
+.oc-fav-star.on {
+    color: #fbbf24;
+}
+/* Sincronizar dibujos en todos los gráficos: oculta a petición de Alexandre,
+   porque los dibujos son de cada valor y no deben copiarse a otros gráficos. */
+.vela-dtb-btn[aria-label='Sincronizar dibujos en todos los gráficos'],
+.vela-dtb-btn[aria-label='Sync drawings on all charts'] {
+    display: none !important;
 }
 @media (max-width: 720px) {
     .oc-favtools {
