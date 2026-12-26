@@ -3,7 +3,7 @@
 Este repositorio es un fork de
 [outlinersclub-cpu/outliners-charts](https://github.com/outlinersclub-cpu/outliners-charts),
 creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
-(PR #1 a #29; el #10 no se fusionó y quedó superado por el #11):
+(PR #1 a #30; el #10 no se fusionó y quedó superado por el #11):
 
 > **Regla de mantenimiento:** cada actualización que se fusione debe añadir su
 > novedad a este fichero (`CHANGELOG.md`) antes de darse por publicada.
@@ -41,7 +41,7 @@ creado el 20 de diciembre de 2026. Desde entonces se han fusionado estos cambios
   estos índices, así que el proxy trae ahora 5 años de diario oficial de BME
   (el servicio público de su web, sin clave), agrega semanal y mensual desde
   ese diario y mezcla la última sesión de Yahoo para que el día en curso se
-  actualice; el intradía sigue viniendo de Yahoo (PR #29).
+  actualice; el intradía sigue viniendo de Yahoo (PR #29 y #30).
 - **Velas diarias forex con cuerpo real**, agregadas desde el intradía de 60
   minutos de Yahoo, porque su vela diaria es tipo fixing (apertura ≈ cierre)
   (PR #15).
