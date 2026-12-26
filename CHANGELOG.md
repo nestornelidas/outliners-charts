@@ -14,6 +14,9 @@ Desde entonces se han realizado estos cambios:
 - Se añade la posibilidad de marcar como favoritas a **Medir** y **Borrador**,
   que antes no lo permitían.
 - Se oculta la **sincronización de dibujos en todos los gráficos**.
+- Se añade el indicador **Heatmap del libro de órdenes (Binance spot)** en
+  vivo: bloques por vela y perfil de profundidad a la derecha. Sin histórico:
+  se rellena desde que se activa.
 - Se añade fuente de datos para **IBEX Medium Cap y Small Cap con histórico**
   (`INDC.MC`, `INDS.MC`): 5 años de diario oficial de BME, con semanal y
   mensual agregados; el intradía sigue viniendo de Yahoo.
