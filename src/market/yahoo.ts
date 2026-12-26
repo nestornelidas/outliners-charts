@@ -275,7 +275,10 @@ export class YahooProvider implements DataProvider {
             timezone: 'Etc/UTC',
             session: '24x7',
             ohlc: true,
-            volume: true,
+            // Los índices no cotizan y Yahoo devuelve volumen 0 en todas sus
+            // velas (p. ej. ^IBEX): declarar que no hay volumen para que el
+            // panel no enseñe un «Volumen 0,00» vacío. Igual en divisas (=X).
+            volume: known?.type !== 'index' && !ticker.startsWith('^') && !ticker.endsWith('=X'),
             mintick: ticker.endsWith('=X') ? 0.00001 : 0.01,
             currency_code: known?.currency,
             timeframes: { finest: '1', default: 'D' },
