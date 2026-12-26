@@ -438,12 +438,14 @@ export async function getYahoo(symbolRaw: string, interval: string, range: strin
     const symbol = symbolRaw.trim().toUpperCase();
     if (!SYMBOL_RE.test(symbol)) throw new Error(`Símbolo no válido: «${symbolRaw}».`);
     if (!INTERVALS.has(interval) || !RANGES.has(range)) throw new Error('Intervalo o rango no válido.');
-    const key = `${symbol}|${interval}|${range}`;
+    const bme = BME_INDICES[symbol] != null && BME_INTERVALS.has(interval);
+    // Versioned key: instances alive across the BME deploy still hold Yahoo's
+    // single-bar weekly/monthly payloads under the plain key (6 h TTL).
+    const key = `${bme ? 'bme1|' : ''}${symbol}|${interval}|${range}`;
     const hit = cache.get(key);
     if (hit && Date.now() < hit.until) return hit.payload;
     const pending = inflight.get(key);
     if (pending) return pending;
-    const bme = BME_INDICES[symbol] != null && BME_INTERVALS.has(interval);
     const fetched = bme
         ? fetchBme(symbol, interval, range).catch(async () => ({ ...(await fetchYahoo(symbol, interval, range)), stale: true }))
         : fetchYahoo(symbol, interval, range);
