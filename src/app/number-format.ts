@@ -12,7 +12,7 @@ const AXIS_SURFACES = new Set(['priceAxis', 'crosshair', 'lastPrice']);
 /** Below this magnitude nothing changes (prices, oscillators, small volumes). */
 const COMPACT_FROM = 1e6;
 /** Characters that fit in the axis column at its font size. */
-const AXIS_CHARS = 9;
+const AXIS_CHARS = 7;
 
 const compactEs = new Intl.NumberFormat('es', { notation: 'compact', compactDisplay: 'short', maximumFractionDigits: 2 });
 const grouped = new Map<number, Intl.NumberFormat>();
