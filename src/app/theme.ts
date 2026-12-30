@@ -31,13 +31,13 @@ export const CANDLE_DOWN = '#F23645';
 
 const CHART_LOOK: Record<ThemeMode, Record<string, unknown>> = {
     dark: {
-        layout: { background: '#000000', textColor: '#B2B5BE' },
+        layout: { background: '#000000', textColor: '#B2B5BE', fontSize: 14 },
         grid: { vertLines: { color: '#161616' }, horzLines: { color: '#161616' } },
         priceScale: { borderColor: '#262626' },
         panes: { separatorColor: '#262626' },
     },
     light: {
-        layout: { background: '#FFFFFF', textColor: '#131722' },
+        layout: { background: '#FFFFFF', textColor: '#131722', fontSize: 14 },
         grid: { vertLines: { color: '#E6E6E6' }, horzLines: { color: '#E6E6E6' } },
         priceScale: { borderColor: '#D6DCE5' },
         panes: { separatorColor: '#D6DCE5' },
@@ -71,15 +71,11 @@ export function registerThemes(): void {
 
 export const themeMode = (): ThemeMode => load<ThemeMode>('theme', 'dark');
 
-export function applyThemeMode(mode: ThemeMode): void {
-    save('theme', mode);
-    document.documentElement.dataset.ocTheme = mode;
+/** Push the chart look (incl. the 14 px axis/date font) onto every cell. Called on
+ *  startup too, because a persisted workspace keeps its old rendererConfig. */
+export function applyChartLook(mode: ThemeMode): void {
     const ws = workspace();
     if (!ws) return;
-    ws.setTheme(THEME_IDS[mode]);
-    // Each chart persists its own rendererConfig (background, grid, candle colours)
-    // inside the saved workspace, and setTheme alone does not rewrite it — that is
-    // why the chart stayed dark/greenish after toggling. Push the look explicitly.
     const look = {
         ...CHART_LOOK[mode],
         candles: { upColor: CANDLE_UP, downColor: CANDLE_DOWN, borderUpColor: CANDLE_UP, borderDownColor: CANDLE_DOWN, wickUpColor: CANDLE_UP, wickDownColor: CANDLE_DOWN },
@@ -87,6 +83,15 @@ export function applyThemeMode(mode: ThemeMode): void {
         columns: { upColor: 'rgba(8,153,129,0.5)', downColor: 'rgba(242,54,69,0.5)' },
     };
     for (const cell of ws.cells()) cell.chart.renderer.applyConfig?.(look);
+}
+
+export function applyThemeMode(mode: ThemeMode): void {
+    save('theme', mode);
+    document.documentElement.dataset.ocTheme = mode;
+    const ws = workspace();
+    if (!ws) return;
+    ws.setTheme(THEME_IDS[mode]);
+    applyChartLook(mode);
 }
 
 function aboutDialog(ctx: WidgetContext): void {

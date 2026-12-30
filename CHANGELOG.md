@@ -6,6 +6,10 @@ creado el 20 de diciembre de 2026.
 
 Desde entonces se han realizado estos cambios:
 
+### 30 de diciembre de 2026
+- Se agranda la **fecha y las etiquetas de los ejes** del gráfico para leerlas
+  mejor al pasar por una vela.
+
 ### 26 de diciembre de 2026
 - Se actualiza la información en **«Acerca de»**.
 - Se añade el **changelog** visible desde «Acerca de».

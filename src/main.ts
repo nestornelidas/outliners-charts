@@ -25,7 +25,7 @@ import { registerBackup } from './app/backup';
 import { registerAppIcons } from './app/icons';
 import { registerStatus } from './app/status';
 import { WORKSPACE_KEY } from './app/storage';
-import { THEME_IDS, registerThemeActions, registerThemes, themeMode } from './app/theme';
+import { THEME_IDS, applyChartLook, registerThemeActions, registerThemes, themeMode } from './app/theme';
 import { registerAlerts } from './alerts/alerts';
 import { registerIndicatorPicker } from './indicators/picker';
 import { registerOrderbookHeatmap } from './indicators/orderbook-heatmap';
@@ -101,6 +101,7 @@ const ws = new VelaWorkspace('#app', {
     persist: WORKSPACE_KEY,
 });
 setWorkspace(ws);
+applyChartLook(mode);
 registerDrawingsBySymbol(ws);
 registerVolumeVisibility(ws);
 registerFavoriteTools(ws);
