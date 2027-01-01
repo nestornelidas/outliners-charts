@@ -176,6 +176,25 @@ test('03c · IBEX Medium/Small Cap: histórico diario/semanal/mensual desde BME'
 });
 
 
+test('03e · mensual Yahoo: una vela por mes, no semanal ni trimestral', async ({ request }) => {
+    // range=max makes Yahoo pick granularity by history length: IB01L.XC
+    // (short history) came back weekly and AAPL (long) quarterly, both as
+    // 1mo. The proxy must return true monthly bars for both.
+    for (const symbol of ['IB01L.XC', 'AAPL']) {
+        const res = await request.get(`/api/yahoo?symbol=${symbol}&interval=1mo&range=max`);
+        test.skip(!res.ok(), `El proxy de datos no respondió (${res.status()})`);
+        const body = (await res.json()) as { bars: Array<{ time: number }> };
+        const gaps = body.bars
+            .slice(1)
+            .map((bar, i) => (bar.time - body.bars[i]!.time) / 86_400_000)
+            .sort((a, b) => a - b);
+        const median = gaps[Math.floor(gaps.length / 2)]!;
+        expect(median).toBeGreaterThan(20);
+        expect(median).toBeLessThan(40);
+    }
+});
+
+
 test('03d · «Acerca de»: fuentes, sin fila Datos .MC, versión y registro de cambios', async ({ app }) => {
     const { page } = app;
     app.allowErrors(/ERR_TUNNEL_CONNECTION_FAILED|tunnel via proxy/);
