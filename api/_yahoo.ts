@@ -163,6 +163,48 @@ async function fetchYahoo(symbol: string, interval: string, range: string): Prom
     throw new Error(lastError || 'Yahoo Finance no respondió.');
 }
 
+// ── Monthly bars: Yahoo ignores the interval when range=max ────────────────
+// With range=max Yahoo picks the granularity by history length (~150–400
+// bars), whatever interval was asked: a short-history symbol (IB01L.XC, from
+// 2022) comes back WEEKLY and a long one (AAPL, from 1984) QUARTERLY, both
+// labelled 1mo. Weekly bars are aggregated into real months here, keeping the
+// full history; quarterly bars cannot be split back, so those fall back to
+// range=10y, which does return true monthly bars.
+function medianGapDays(bars: YahooBar[]): number {
+    if (bars.length < 3) return 31;
+    const gaps = bars
+        .slice(1)
+        .map((bar, i) => (bar.time - bars[i]!.time) / 86_400_000)
+        .sort((a, b) => a - b);
+    return gaps[Math.floor(gaps.length / 2)]!;
+}
+
+function aggregateMonths(bars: YahooBar[]): YahooBar[] {
+    const out: YahooBar[] = [];
+    for (const bar of bars) {
+        const date = new Date(bar.time);
+        const time = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), 1);
+        const last = out[out.length - 1];
+        if (last && last.time === time) {
+            last.high = Math.max(last.high, bar.high);
+            last.low = Math.min(last.low, bar.low);
+            last.close = bar.close;
+            if (bar.volume != null) last.volume = (last.volume ?? 0) + bar.volume;
+        } else {
+            out.push({ ...bar, time });
+        }
+    }
+    return out;
+}
+
+async function fetchMonthly(symbol: string): Promise<YahooPayload> {
+    const payload = await fetchYahoo(symbol, '1mo', 'max');
+    const gap = medianGapDays(payload.bars);
+    if (gap < 20) return { ...payload, bars: aggregateMonths(payload.bars) };
+    if (gap > 40) return fetchYahoo(symbol, '1mo', '10y');
+    return payload;
+}
+
 // ── IBEX Medium / Small Cap daily history from BME ───────────────────────────
 // Yahoo only serves ONE daily/weekly/monthly bar for INDC.MC / INDS.MC (its
 // intraday bars are fine), so those two indices had no analysable history.
@@ -439,16 +481,20 @@ export async function getYahoo(symbolRaw: string, interval: string, range: strin
     if (!SYMBOL_RE.test(symbol)) throw new Error(`Símbolo no válido: «${symbolRaw}».`);
     if (!INTERVALS.has(interval) || !RANGES.has(range)) throw new Error('Intervalo o rango no válido.');
     const bme = BME_INDICES[symbol] != null && BME_INTERVALS.has(interval);
+    const monthly = !bme && interval === '1mo' && range === 'max';
     // Versioned key: instances alive across the BME deploy still hold Yahoo's
-    // single-bar weekly/monthly payloads under the plain key (6 h TTL).
-    const key = `${bme ? 'bme1|' : ''}${symbol}|${interval}|${range}`;
+    // single-bar weekly/monthly payloads under the plain key (6 h TTL), and
+    // instances alive across the monthly fix hold weekly bars labelled 1mo.
+    const key = `${bme ? 'bme1|' : monthly ? 'm1|' : ''}${symbol}|${interval}|${range}`;
     const hit = cache.get(key);
     if (hit && Date.now() < hit.until) return hit.payload;
     const pending = inflight.get(key);
     if (pending) return pending;
     const fetched = bme
         ? fetchBme(symbol, interval, range).catch(async () => ({ ...(await fetchYahoo(symbol, interval, range)), stale: true }))
-        : fetchYahoo(symbol, interval, range);
+        : monthly
+          ? fetchMonthly(symbol)
+          : fetchYahoo(symbol, interval, range);
     const promise = fetched
         .then((payload) => {
             cache.set(key, { until: Date.now() + (bme ? 5 * 60_000 : ttlMs(interval)), payload });

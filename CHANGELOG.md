@@ -6,6 +6,10 @@ creado el 20 de diciembre de 2026.
 
 Desde entonces se han realizado estos cambios:
 
+### 1 de enero de 2027
+- Corrección de la **temporalidad mensual en Yahoo**: algunos símbolos
+  pintaban velas semanales (o trimestrales) en vez de mensuales.
+
 ### 30 de diciembre de 2026
 - Se agranda la **fecha y las etiquetas de los ejes** del gráfico para leerlas
   mejor al pasar por una vela.
